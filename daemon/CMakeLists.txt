@@ -59,6 +59,7 @@ add_library(nexussim_engine_core STATIC
   src/toolchain/ToolchainEngine.cpp
   src/inference/CodeHardwareInferenceEngine.cpp
   src/registry/ComponentRegistryEngine.cpp
+  src/firmware/FirmwareEngine.cpp
 )
 
 target_include_directories(nexussim_engine_core
@@ -136,6 +137,11 @@ add_test(NAME PowerEngineTests COMMAND power_engine_tests)
 add_executable(diagnostics_engine_tests tests/diagnostics_engine_tests.cpp)
 target_link_libraries(diagnostics_engine_tests PRIVATE nexussim_engine_core)
 add_test(NAME DiagnosticsEngineTests COMMAND diagnostics_engine_tests)
+
+# FirmwareEngine tests: detection, validation, build plan creation, path safety.
+add_executable(firmware_engine_tests tests/firmware_engine_tests.cpp)
+target_link_libraries(firmware_engine_tests PRIVATE nexussim_engine_core)
+add_test(NAME FirmwareEngineTests COMMAND firmware_engine_tests)
 
 # -----------------------------------------------------------------------------
 # Build summary

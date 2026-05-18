@@ -17,6 +17,7 @@
 #include <nexussim/simulation/SimulationRuntimeEngine.hpp>
 #include <nexussim/thermal/ThermalCoolingEngine.hpp>
 #include <nexussim/toolchain/ToolchainEngine.hpp>
+#include <nexussim/firmware/FirmwareEngine.hpp>
 
 namespace {
 
@@ -58,6 +59,11 @@ void printHelp() {
       << "  diagnostics         <project-path>  List all diagnostics sorted by severity\n"
       << "  diagnostics-summary <project-path>  Show diagnostic counts by severity\n"
       << "  clear-diagnostics   <project-path>  Clear all saved diagnostics\n"
+      << "\n"
+      << "Firmware commands:\n"
+      << "  detect-firmware  <project-path>               Scan firmware/ for projects\n"
+      << "  firmware-targets <project-path>               List firmware targets from runtime.json\n"
+      << "  build-firmware   <project-path> <target-id>   Build a firmware target\n"
       << "\n"
       << "If --registry is omitted, the built-in registry is searched relative to the\n"
       << "working directory: registry/components/builtin-components.json\n";
@@ -117,6 +123,7 @@ void printEngines() {
   nexussim::toolchain::ToolchainEngine         toolchainEngine;
   nexussim::inference::CodeHardwareInferenceEngine inferenceEngine;
   nexussim::registry::ComponentRegistryEngine  registryEngine;
+  nexussim::firmware::FirmwareEngine           firmwareEngine;
 
   const nexussim::core::EngineStatus statuses[] = {
       projectEngine.status(),          graphEngine.status(),
@@ -125,7 +132,7 @@ void printEngines() {
       physicalEngine.status(),         thermalEngine.status(),
       simulationEngine.status(),       diagnosticsEngine.status(),
       toolchainEngine.status(),        inferenceEngine.status(),
-      registryEngine.status(),
+      registryEngine.status(),         firmwareEngine.status(),
   };
   constexpr std::size_t total = std::size(statuses);
 
@@ -657,6 +664,135 @@ int cmdClearDiagnostics(const std::string& projectPath) {
   return 0;
 }
 
+// ── Firmware commands ─────────────────────────────────────────────────────────
+
+int cmdDetectFirmware(const std::string& projectPath) {
+  nexussim::firmware::FirmwareEngine engine;
+  const auto lr = engine.loadProject(projectPath);
+  if (!lr.success) {
+    std::cerr << "Error [" << lr.errorCode << "]: " << lr.errorMessage << "\n";
+    return 1;
+  }
+
+  const auto dr = engine.detectFirmwareProjects();
+  if (dr.discovered.empty()) {
+    std::cout << "No firmware projects found under: " << projectPath << "/firmware/\n";
+  } else {
+    std::cout << "Discovered firmware projects (" << dr.discovered.size() << "):\n";
+    for (const auto& p : dr.discovered) {
+      std::cout << "  " << p.projectPath.filename().string()
+                << "  framework=" << nexussim::firmware::firmwareFrameworkToString(p.framework);
+      if (!p.detectedBoard.empty()) {
+        std::cout << "  board=" << p.detectedBoard;
+      }
+      if (!p.sketchName.empty()) {
+        std::cout << "  sketch=" << p.sketchName;
+      }
+      std::cout << "\n";
+    }
+  }
+
+  for (const auto& d : dr.diagnostics) {
+    std::cout << "  ["
+              << nexussim::firmware::firmwareDiagSeverityToString(d.severity)
+              << "] " << d.code << ": " << d.message << "\n";
+    if (!d.suggestedFix.empty()) {
+      std::cout << "    Fix: " << d.suggestedFix << "\n";
+    }
+  }
+  return 0;
+}
+
+int cmdFirmwareTargets(const std::string& projectPath) {
+  nexussim::firmware::FirmwareEngine engine;
+  const auto lr = engine.loadProject(projectPath);
+  if (!lr.success) {
+    std::cerr << "Error [" << lr.errorCode << "]: " << lr.errorMessage << "\n";
+    return 1;
+  }
+
+  const auto targets = engine.listTargets();
+  if (targets.empty()) {
+    std::cout << "No firmware targets configured for: " << projectPath << "\n";
+    return 0;
+  }
+
+  std::cout << "Firmware targets (" << targets.size() << "):\n";
+  for (const auto& t : targets) {
+    std::cout << "  " << t.targetId
+              << "  instance=" << t.instanceId
+              << "  framework=" << nexussim::firmware::firmwareFrameworkToString(t.framework)
+              << "  board=" << t.board << "\n"
+              << "    path=" << t.projectPath.string() << "\n";
+    if (!t.buildArtifact.empty()) {
+      std::cout << "    artifact=" << t.buildArtifact.string() << "\n";
+    }
+  }
+
+  const auto vr = engine.validateBindings();
+  if (!vr.diagnostics.empty()) {
+    std::cout << "Binding diagnostics (" << vr.diagnostics.size() << "):\n";
+    for (const auto& d : vr.diagnostics) {
+      std::cout << "  [" << nexussim::firmware::firmwareDiagSeverityToString(d.severity)
+                << "] " << d.code << ": " << d.message << "\n";
+      if (!d.reason.empty()) {
+        std::cout << "    Reason: " << d.reason << "\n";
+      }
+      if (!d.suggestedFix.empty()) {
+        std::cout << "    Fix:    " << d.suggestedFix << "\n";
+      }
+    }
+  }
+  return 0;
+}
+
+int cmdBuildFirmware(const std::string& projectPath, const std::string& targetId) {
+  nexussim::firmware::FirmwareEngine engine;
+  const auto lr = engine.loadProject(projectPath);
+  if (!lr.success) {
+    std::cerr << "Error [" << lr.errorCode << "]: " << lr.errorMessage << "\n";
+    return 1;
+  }
+
+  // Show the build plan first so the user can see what will run.
+  const auto plan = engine.createBuildPlan(targetId);
+  if (!plan.success) {
+    std::cerr << "Error [" << plan.errorCode << "]: " << plan.errorMessage << "\n";
+    return 1;
+  }
+  std::cout << "Build plan for target '" << targetId << "':\n"
+            << "  tool: " << plan.command.tool << "\n"
+            << "  args:";
+  for (const auto& a : plan.command.args) {
+    std::cout << " " << a;
+  }
+  std::cout << "\n  cwd:  " << plan.command.workingDir.string() << "\n";
+
+  const auto result = engine.buildTarget(targetId);
+  if (!result.output.empty()) {
+    std::cout << "Build output:\n" << result.output;
+  }
+
+  if (!result.success) {
+    std::cerr << "Build failed [" << result.errorCode << "]: "
+              << result.errorMessage << "\n";
+    for (const auto& d : result.diagnostics) {
+      std::cerr << "  [" << nexussim::firmware::firmwareDiagSeverityToString(d.severity)
+                << "] " << d.message << "\n";
+      if (!d.suggestedFix.empty()) {
+        std::cerr << "    Fix: " << d.suggestedFix << "\n";
+      }
+    }
+    return 1;
+  }
+
+  std::cout << "Build succeeded for target '" << targetId << "'.\n";
+  if (result.artifactPath.has_value()) {
+    std::cout << "Artifact: " << result.artifactPath->string() << "\n";
+  }
+  return 0;
+}
+
 } // namespace
 
 int main(int argc, char* argv[]) {
@@ -789,6 +925,27 @@ int main(int argc, char* argv[]) {
         return 1;
       }
       return cmdClearDiagnostics(argv[2]);
+    }
+    if (arg == "detect-firmware") {
+      if (argc < 3) {
+        std::cerr << "Usage: nexussim_daemon detect-firmware <project-path>\n";
+        return 1;
+      }
+      return cmdDetectFirmware(argv[2]);
+    }
+    if (arg == "firmware-targets") {
+      if (argc < 3) {
+        std::cerr << "Usage: nexussim_daemon firmware-targets <project-path>\n";
+        return 1;
+      }
+      return cmdFirmwareTargets(argv[2]);
+    }
+    if (arg == "build-firmware") {
+      if (argc < 4) {
+        std::cerr << "Usage: nexussim_daemon build-firmware <project-path> <target-id>\n";
+        return 1;
+      }
+      return cmdBuildFirmware(argv[2], argv[3]);
     }
 
     std::cerr << "Unknown option or command: " << arg << "\n";
