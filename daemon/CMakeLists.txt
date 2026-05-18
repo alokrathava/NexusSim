@@ -44,6 +44,14 @@ add_library(nexussim_engine_core STATIC
   src/project/ProjectEngine.cpp
   src/graph/HardwareGraphEngine.cpp
   src/electrical/ElectricalPowerEngine.cpp
+  src/electrical/SchematicStore.cpp
+  src/electrical/ElectricalGraph.cpp
+  src/electrical/ElectricalValidator.cpp
+  src/electrical/ElectricalEngine.cpp
+  src/power/PowerGraph.cpp
+  src/power/PowerAnalyzer.cpp
+  src/power/PowerValidator.cpp
+  src/power/PowerEngine.cpp
   src/physical/PhysicalLayoutEngine.cpp
   src/thermal/ThermalCoolingEngine.cpp
   src/simulation/SimulationRuntimeEngine.cpp
@@ -113,6 +121,21 @@ add_test(NAME ProjectEngineFsTests COMMAND project_engine_fs_tests)
 add_executable(component_registry_tests tests/component_registry_tests.cpp)
 target_link_libraries(component_registry_tests PRIVATE nexussim_engine_core)
 add_test(NAME ComponentRegistryTests COMMAND component_registry_tests)
+
+# ElectricalEngine tests: schematic I/O, nets, validation rules, save/load.
+add_executable(electrical_engine_tests tests/electrical_engine_tests.cpp)
+target_link_libraries(electrical_engine_tests PRIVATE nexussim_engine_core)
+add_test(NAME ElectricalEngineTests COMMAND electrical_engine_tests)
+
+# PowerEngine tests: power graph, analysis, validation rules, CLI report.
+add_executable(power_engine_tests tests/power_engine_tests.cpp)
+target_link_libraries(power_engine_tests PRIVATE nexussim_engine_core)
+add_test(NAME PowerEngineTests COMMAND power_engine_tests)
+
+# DiagnosticsEngine tests: normalization, dedup, sorting, persistence, summary.
+add_executable(diagnostics_engine_tests tests/diagnostics_engine_tests.cpp)
+target_link_libraries(diagnostics_engine_tests PRIVATE nexussim_engine_core)
+add_test(NAME DiagnosticsEngineTests COMMAND diagnostics_engine_tests)
 
 # -----------------------------------------------------------------------------
 # Build summary

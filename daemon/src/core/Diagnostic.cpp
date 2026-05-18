@@ -4,6 +4,7 @@ namespace nexussim::diagnostics {
 
 const char* diagnosticSeverityToString(DiagnosticSeverity severity) noexcept {
   switch (severity) {
+    case DiagnosticSeverity::Fatal:   return "fatal";
     case DiagnosticSeverity::Error:   return "error";
     case DiagnosticSeverity::Warning: return "warning";
     case DiagnosticSeverity::Info:    return "info";

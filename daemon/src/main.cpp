@@ -6,7 +6,9 @@
 
 #include <nexussim/core/EngineStatus.hpp>
 #include <nexussim/diagnostics/DiagnosticsEngine.hpp>
+#include <nexussim/electrical/ElectricalEngine.hpp>
 #include <nexussim/electrical/ElectricalPowerEngine.hpp>
+#include <nexussim/power/PowerEngine.hpp>
 #include <nexussim/graph/HardwareGraphEngine.hpp>
 #include <nexussim/inference/CodeHardwareInferenceEngine.hpp>
 #include <nexussim/physical/PhysicalLayoutEngine.hpp>
@@ -41,6 +43,21 @@ void printHelp() {
       << "                    [--registry <path>]                   Search components\n"
       << "  show-component <id> [--registry <path>]                Show a component by ID\n"
       << "  validate-components <project-path> [--registry <path>] Validate project components\n"
+      << "\n"
+      << "Electrical engine commands:\n"
+      << "  validate-electrical <project-path> [--registry <path>]  Validate schematic electrical rules\n"
+      << "  list-electrical-components <project-path>               List component instances in schematic\n"
+      << "  list-nets <project-path>                                List nets in schematic\n"
+      << "\n"
+      << "Power engine commands:\n"
+      << "  analyze-power   <project-path> [--registry <path>]  Analyze power: current draw, runtime\n"
+      << "  validate-power  <project-path> [--registry <path>]  Validate power architecture rules\n"
+      << "  power-report    <project-path> [--registry <path>]  Full power report\n"
+      << "\n"
+      << "Diagnostics commands:\n"
+      << "  diagnostics         <project-path>  List all diagnostics sorted by severity\n"
+      << "  diagnostics-summary <project-path>  Show diagnostic counts by severity\n"
+      << "  clear-diagnostics   <project-path>  Clear all saved diagnostics\n"
       << "\n"
       << "If --registry is omitted, the built-in registry is searched relative to the\n"
       << "working directory: registry/components/builtin-components.json\n";
@@ -90,7 +107,9 @@ void printEngineEntry(const nexussim::core::EngineStatus& s, bool isLast) {
 void printEngines() {
   nexussim::project::ProjectEngine      projectEngine;
   nexussim::graph::HardwareGraphEngine  graphEngine;
-  nexussim::electrical::ElectricalPowerEngine electricalEngine;
+  nexussim::electrical::ElectricalPowerEngine electricalPowerEngine;
+  nexussim::electrical::ElectricalEngine      electricalEngine;
+  nexussim::power::PowerEngine                powerEngine;
   nexussim::physical::PhysicalLayoutEngine    physicalEngine;
   nexussim::thermal::ThermalCoolingEngine     thermalEngine;
   nexussim::simulation::SimulationRuntimeEngine simulationEngine;
@@ -100,11 +119,13 @@ void printEngines() {
   nexussim::registry::ComponentRegistryEngine  registryEngine;
 
   const nexussim::core::EngineStatus statuses[] = {
-      projectEngine.status(),    graphEngine.status(),
-      electricalEngine.status(), physicalEngine.status(),
-      thermalEngine.status(),    simulationEngine.status(),
-      diagnosticsEngine.status(),toolchainEngine.status(),
-      inferenceEngine.status(),  registryEngine.status(),
+      projectEngine.status(),          graphEngine.status(),
+      electricalPowerEngine.status(),  electricalEngine.status(),
+      powerEngine.status(),
+      physicalEngine.status(),         thermalEngine.status(),
+      simulationEngine.status(),       diagnosticsEngine.status(),
+      toolchainEngine.status(),        inferenceEngine.status(),
+      registryEngine.status(),
   };
   constexpr std::size_t total = std::size(statuses);
 
@@ -373,6 +394,269 @@ int cmdValidateComponents(const std::string& projectPath,
   return hasErrors ? 1 : 0;
 }
 
+// ── Electrical engine commands ────────────────────────────────────────────────
+
+const char* electricalSeverityLabel(
+    nexussim::electrical::ElectricalDiagnosticSeverity s) {
+  switch (s) {
+    case nexussim::electrical::ElectricalDiagnosticSeverity::Error:   return "error";
+    case nexussim::electrical::ElectricalDiagnosticSeverity::Warning: return "warning";
+    case nexussim::electrical::ElectricalDiagnosticSeverity::Info:    return "info";
+  }
+  return "info";
+}
+
+int cmdValidateElectrical(const std::string& projectPath,
+                          const std::string& registryPath) {
+  auto registry = loadRegistry(registryPath);
+
+  nexussim::electrical::ElectricalEngine engine(&registry);
+  const auto lr = engine.loadProject(projectPath);
+  if (!lr.success) {
+    std::cerr << "Error [" << lr.errorCode << "]: " << lr.errorMessage << "\n";
+    return 1;
+  }
+
+  const auto vr = engine.validate();
+  if (vr.diagnostics.empty()) {
+    std::cout << "No electrical issues found: " << projectPath << "\n";
+    return 0;
+  }
+
+  bool hasErrors = false;
+  std::cout << "Electrical diagnostics (" << vr.diagnostics.size() << "):\n";
+  for (const auto& d : vr.diagnostics) {
+    if (d.severity == nexussim::electrical::ElectricalDiagnosticSeverity::Error) {
+      hasErrors = true;
+    }
+    std::cout << "  [" << electricalSeverityLabel(d.severity) << "] "
+              << d.code << ": " << d.message << "\n";
+    if (d.instanceId.has_value()) {
+      std::cout << "    Instance: " << *d.instanceId << "\n";
+    }
+    if (d.netId.has_value()) {
+      std::cout << "    Net: " << *d.netId << "\n";
+    }
+  }
+  return hasErrors ? 1 : 0;
+}
+
+int cmdListElectricalComponents(const std::string& projectPath) {
+  nexussim::electrical::ElectricalEngine engine;
+  const auto lr = engine.loadProject(projectPath);
+  if (!lr.success) {
+    std::cerr << "Error [" << lr.errorCode << "]: " << lr.errorMessage << "\n";
+    return 1;
+  }
+  const auto comps = engine.listComponents();
+  std::cout << "Component instances (" << comps.size() << "):\n";
+  for (const auto& c : comps) {
+    std::cout << "  " << c.instanceId << "  [" << c.componentId << "]";
+    if (!c.displayName.empty()) {
+      std::cout << "  \"" << c.displayName << "\"";
+    }
+    std::cout << "\n";
+  }
+  return 0;
+}
+
+int cmdListNets(const std::string& projectPath) {
+  nexussim::electrical::ElectricalEngine engine;
+  const auto lr = engine.loadProject(projectPath);
+  if (!lr.success) {
+    std::cerr << "Error [" << lr.errorCode << "]: " << lr.errorMessage << "\n";
+    return 1;
+  }
+  const auto nets = engine.listNets();
+  std::cout << "Nets (" << nets.size() << "):\n";
+  for (const auto& n : nets) {
+    std::cout << "  " << n.netId << "  [" << n.type << "]  \"" << n.name << "\""
+              << "  connections=" << n.connections.size() << "\n";
+    for (const auto& ref : n.connections) {
+      std::cout << "    " << ref.instanceId << "." << ref.pin << "\n";
+    }
+  }
+  return 0;
+}
+
+// ── Power engine commands ─────────────────────────────────────────────────────
+
+int cmdAnalyzePower(const std::string& projectPath, const std::string& registryPath) {
+  auto registry = loadRegistry(registryPath);
+  nexussim::power::PowerEngine engine(&registry);
+
+  const auto lr = engine.loadProject(projectPath);
+  if (!lr.success) {
+    std::cerr << "Error [" << lr.errorCode << "]: " << lr.errorMessage << "\n";
+    return 1;
+  }
+
+  const auto analysis = engine.analyze();
+  std::cout << "Power analysis: " << projectPath << "\n"
+            << "  Typical current: " << analysis.typicalCurrentA << " A\n"
+            << "  Peak current:    " << analysis.peakCurrentA    << " A\n";
+  if (analysis.estimatedRuntimeMinutes > 0.0) {
+    std::cout << "  Estimated runtime: "
+              << static_cast<int>(analysis.estimatedRuntimeMinutes) << " minutes\n";
+  } else {
+    std::cout << "  Estimated runtime: N/A (no battery with capacity data, or no load)\n";
+  }
+  return 0;
+}
+
+int cmdValidatePower(const std::string& projectPath, const std::string& registryPath) {
+  auto registry = loadRegistry(registryPath);
+  nexussim::power::PowerEngine engine(&registry);
+
+  const auto lr = engine.loadProject(projectPath);
+  if (!lr.success) {
+    std::cerr << "Error [" << lr.errorCode << "]: " << lr.errorMessage << "\n";
+    return 1;
+  }
+
+  const auto vr = engine.validate();
+  if (vr.diagnostics.empty()) {
+    std::cout << "No power issues found: " << projectPath << "\n";
+    return 0;
+  }
+
+  bool hasErrors = false;
+  std::cout << "Power diagnostics (" << vr.diagnostics.size() << "):\n";
+  for (const auto& d : vr.diagnostics) {
+    if (d.severity == nexussim::power::PowerDiagnosticSeverity::Error) hasErrors = true;
+    std::cout << "  ["
+              << nexussim::power::powerDiagnosticSeverityToString(d.severity) << "] "
+              << d.code << ": " << d.message << "\n";
+    if (!d.reason.empty()) {
+      std::cout << "    Reason: " << d.reason << "\n";
+    }
+    if (!d.suggestedFix.empty()) {
+      std::cout << "    Fix:    " << d.suggestedFix << "\n";
+    }
+  }
+  return hasErrors ? 1 : 0;
+}
+
+int cmdPowerReport(const std::string& projectPath, const std::string& registryPath) {
+  auto registry = loadRegistry(registryPath);
+  nexussim::power::PowerEngine engine(&registry);
+
+  const auto lr = engine.loadProject(projectPath);
+  if (!lr.success) {
+    std::cerr << "Error [" << lr.errorCode << "]: " << lr.errorMessage << "\n";
+    return 1;
+  }
+
+  engine.analyze();
+  const auto report = engine.generateReport();
+
+  std::cout << "Power report: " << projectPath << "\n";
+  std::cout << "Power sources (" << report.sources.size() << "):\n";
+  for (const auto& s : report.sources) {
+    std::cout << "  " << s.instanceId << "  " << s.nominalVoltageV << " V";
+    if (s.battery.has_value()) {
+      std::cout << "  capacity=" << s.battery->capacityMah << " mAh"
+                << "  max=" << s.battery->maxDischargeCurrentA << " A";
+    }
+    std::cout << "\n";
+  }
+  std::cout << "Voltage rails (" << report.rails.size() << "):\n";
+  for (const auto& r : report.rails) {
+    std::cout << "  " << r.railId << "  " << r.voltage << " V  max=" << r.maxCurrentA << " A\n";
+  }
+  std::cout << "Consumers (" << report.consumers.size() << "):\n";
+  for (const auto& c : report.consumers) {
+    std::cout << "  " << c.instanceId << "  typical=" << c.typicalCurrentA
+              << " A  peak=" << c.peakCurrentA << " A\n";
+  }
+  std::cout << "Analysis:\n"
+            << "  Typical: " << report.analysis.typicalCurrentA << " A\n"
+            << "  Peak:    " << report.analysis.peakCurrentA    << " A\n";
+  if (report.analysis.estimatedRuntimeMinutes > 0.0) {
+    std::cout << "  Runtime: "
+              << static_cast<int>(report.analysis.estimatedRuntimeMinutes) << " min\n";
+  }
+  if (!report.diagnostics.empty()) {
+    std::cout << "Diagnostics (" << report.diagnostics.size() << "):\n";
+    for (const auto& d : report.diagnostics) {
+      std::cout << "  ["
+                << nexussim::power::powerDiagnosticSeverityToString(d.severity) << "] "
+                << d.code << ": " << d.message << "\n";
+    }
+  }
+  return 0;
+}
+
+// ── Diagnostics commands ──────────────────────────────────────────────────────
+
+int cmdDiagnostics(const std::string& projectPath) {
+  nexussim::diagnostics::DiagnosticsEngine engine;
+  const auto lr = engine.loadProject(projectPath);
+  if (!lr.success) {
+    std::cerr << "Error [" << lr.errorCode << "]: " << lr.errorMessage << "\n";
+    return 1;
+  }
+  if (engine.count() == 0) {
+    std::cout << "No diagnostics saved for project: " << projectPath << "\n";
+    return 0;
+  }
+  const auto sorted = engine.listAll();
+  std::cout << "Diagnostics (" << sorted.size() << "):\n";
+  for (const auto& d : sorted) {
+    std::cout << "  ["
+              << nexussim::diagnostics::diagnosticSeverityToString(d.severity) << "] "
+              << d.ruleId << ": " << d.message << "\n";
+    if (!d.sourceEngine.empty()) {
+      std::cout << "    Source: " << d.sourceEngine << "\n";
+    }
+    if (!d.reason.empty()) {
+      std::cout << "    Reason: " << d.reason << "\n";
+    }
+    if (!d.suggestedFix.empty()) {
+      std::cout << "    Fix:    " << d.suggestedFix << "\n";
+    }
+  }
+  const bool hasErrors = engine.hasErrors();
+  return hasErrors ? 1 : 0;
+}
+
+int cmdDiagnosticsSummary(const std::string& projectPath) {
+  nexussim::diagnostics::DiagnosticsEngine engine;
+  const auto lr = engine.loadProject(projectPath);
+  if (!lr.success) {
+    std::cerr << "Error [" << lr.errorCode << "]: " << lr.errorMessage << "\n";
+    return 1;
+  }
+  const auto s = engine.summarize();
+  std::cout << "Diagnostics summary: " << projectPath << "\n"
+            << "  Total:    " << s.total    << "\n"
+            << "  Fatal:    " << s.fatal    << "\n"
+            << "  Errors:   " << s.errors   << "\n"
+            << "  Warnings: " << s.warnings << "\n"
+            << "  Info:     " << s.infos    << "\n"
+            << "  Hints:    " << s.hints    << "\n"
+            << "  Blockers: " << (s.hasBlockers ? "yes" : "no") << "\n";
+  return 0;
+}
+
+int cmdClearDiagnostics(const std::string& projectPath) {
+  nexussim::diagnostics::DiagnosticsEngine engine;
+  const auto lr = engine.loadProject(projectPath);
+  if (!lr.success) {
+    std::cerr << "Error [" << lr.errorCode << "]: " << lr.errorMessage << "\n";
+    return 1;
+  }
+  const auto before = engine.count();
+  engine.clear();
+  const auto sr = engine.save(projectPath);
+  if (!sr.success) {
+    std::cerr << "Error [" << sr.errorCode << "]: " << sr.errorMessage << "\n";
+    return 1;
+  }
+  std::cout << "Cleared " << before << " diagnostic(s): " << projectPath << "\n";
+  return 0;
+}
+
 } // namespace
 
 int main(int argc, char* argv[]) {
@@ -438,6 +722,73 @@ int main(int argc, char* argv[]) {
       }
       const std::string reg = parseFlag(argc, argv, "--registry");
       return cmdValidateComponents(argv[2], reg);
+    }
+    if (arg == "validate-electrical") {
+      if (argc < 3) {
+        std::cerr << "Usage: nexussim_daemon validate-electrical <project-path> [--registry <path>]\n";
+        return 1;
+      }
+      const std::string reg = parseFlag(argc, argv, "--registry");
+      return cmdValidateElectrical(argv[2], reg);
+    }
+    if (arg == "list-electrical-components") {
+      if (argc < 3) {
+        std::cerr << "Usage: nexussim_daemon list-electrical-components <project-path>\n";
+        return 1;
+      }
+      return cmdListElectricalComponents(argv[2]);
+    }
+    if (arg == "list-nets") {
+      if (argc < 3) {
+        std::cerr << "Usage: nexussim_daemon list-nets <project-path>\n";
+        return 1;
+      }
+      return cmdListNets(argv[2]);
+    }
+    if (arg == "analyze-power") {
+      if (argc < 3) {
+        std::cerr << "Usage: nexussim_daemon analyze-power <project-path> [--registry <path>]\n";
+        return 1;
+      }
+      const std::string reg = parseFlag(argc, argv, "--registry");
+      return cmdAnalyzePower(argv[2], reg);
+    }
+    if (arg == "validate-power") {
+      if (argc < 3) {
+        std::cerr << "Usage: nexussim_daemon validate-power <project-path> [--registry <path>]\n";
+        return 1;
+      }
+      const std::string reg = parseFlag(argc, argv, "--registry");
+      return cmdValidatePower(argv[2], reg);
+    }
+    if (arg == "power-report") {
+      if (argc < 3) {
+        std::cerr << "Usage: nexussim_daemon power-report <project-path> [--registry <path>]\n";
+        return 1;
+      }
+      const std::string reg = parseFlag(argc, argv, "--registry");
+      return cmdPowerReport(argv[2], reg);
+    }
+    if (arg == "diagnostics") {
+      if (argc < 3) {
+        std::cerr << "Usage: nexussim_daemon diagnostics <project-path>\n";
+        return 1;
+      }
+      return cmdDiagnostics(argv[2]);
+    }
+    if (arg == "diagnostics-summary") {
+      if (argc < 3) {
+        std::cerr << "Usage: nexussim_daemon diagnostics-summary <project-path>\n";
+        return 1;
+      }
+      return cmdDiagnosticsSummary(argv[2]);
+    }
+    if (arg == "clear-diagnostics") {
+      if (argc < 3) {
+        std::cerr << "Usage: nexussim_daemon clear-diagnostics <project-path>\n";
+        return 1;
+      }
+      return cmdClearDiagnostics(argv[2]);
     }
 
     std::cerr << "Unknown option or command: " << arg << "\n";
