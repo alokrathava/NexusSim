@@ -29,7 +29,8 @@ enum class DiagnosticCategory {
   Simulation,
   PhysicalLayout,
   Safety,
-  Manufacturing
+  Manufacturing,
+  ComponentRegistry
 };
 
 struct Diagnostic {

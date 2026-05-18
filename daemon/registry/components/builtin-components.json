@@ -1,0 +1,498 @@
+[
+  {
+    "id": "board.esp32.devkit",
+    "name": "ESP32 DevKit",
+    "category": "Boards/Microcontroller/ESP32",
+    "description": "Espressif ESP32 development kit with dual-core CPU, WiFi, BLE, and peripherals",
+    "simulationLevel": "functional",
+    "tags": ["microcontroller", "esp32", "wifi", "ble", "iot"],
+    "pins": [
+      { "id": "GPIO0",  "name": "GPIO 0",            "type": "gpio",   "voltage": 3.3, "maxCurrent": 0.04, "tolerance": "3.3V tolerant" },
+      { "id": "GPIO5",  "name": "GPIO 5",            "type": "gpio",   "voltage": 3.3, "maxCurrent": 0.04, "tolerance": "3.3V tolerant" },
+      { "id": "GPIO13", "name": "GPIO 13 (PWM)",     "type": "pwm",    "voltage": 3.3, "maxCurrent": 0.04, "tolerance": "3.3V tolerant" },
+      { "id": "GPIO18", "name": "GPIO 18 (PWM)",     "type": "pwm",    "voltage": 3.3, "maxCurrent": 0.04, "tolerance": "3.3V tolerant" },
+      { "id": "GPIO21", "name": "GPIO 21 (I2C SDA)", "type": "i2c",    "voltage": 3.3, "maxCurrent": 0.04, "tolerance": "3.3V tolerant" },
+      { "id": "GPIO22", "name": "GPIO 22 (I2C SCL)", "type": "i2c",    "voltage": 3.3, "maxCurrent": 0.04, "tolerance": "3.3V tolerant" },
+      { "id": "GPIO16", "name": "GPIO 16 (UART RX)", "type": "uart",   "voltage": 3.3, "maxCurrent": 0.04, "tolerance": "3.3V tolerant" },
+      { "id": "GPIO17", "name": "GPIO 17 (UART TX)", "type": "uart",   "voltage": 3.3, "maxCurrent": 0.04, "tolerance": "3.3V tolerant" },
+      { "id": "3V3",    "name": "3.3V Power",        "type": "power",  "voltage": 3.3, "maxCurrent": 1.0 },
+      { "id": "GND",    "name": "Ground",            "type": "ground", "voltage": 0.0 }
+    ],
+    "electrical": {
+      "operatingVoltage": 3.3,
+      "maxCurrent": 0.5,
+      "quiescentCurrent": 0.05,
+      "peakCurrent": 1.2,
+      "powerConsumption": 0.08
+    },
+    "physical": {
+      "dimensions": { "length": 49, "width": 26, "height": 13 },
+      "mass": 9,
+      "mounting": "modular"
+    },
+    "thermal": {
+      "operatingTemperature": { "min": -40, "max": 85 },
+      "thermalResistance": 50,
+      "dissipation": 0.5
+    },
+    "validation": { "status": "official", "issues": [] }
+  },
+  {
+    "id": "board.arduino.uno",
+    "name": "Arduino Uno (Compatible)",
+    "category": "Boards/Microcontroller/AVR",
+    "description": "ATmega328P-based microcontroller board, 5V logic, 14 digital I/O pins, 6 analog inputs",
+    "simulationLevel": "functional",
+    "tags": ["microcontroller", "arduino", "avr", "atmega328"],
+    "pins": [
+      { "id": "D0",   "name": "Digital 0 (RX)",    "type": "uart",   "voltage": 5.0, "maxCurrent": 0.04, "tolerance": "5V tolerant" },
+      { "id": "D1",   "name": "Digital 1 (TX)",    "type": "uart",   "voltage": 5.0, "maxCurrent": 0.04, "tolerance": "5V tolerant" },
+      { "id": "D2",   "name": "Digital 2",         "type": "gpio",   "voltage": 5.0, "maxCurrent": 0.04, "tolerance": "5V tolerant" },
+      { "id": "D3",   "name": "Digital 3 (PWM)",   "type": "pwm",    "voltage": 5.0, "maxCurrent": 0.04, "tolerance": "5V tolerant" },
+      { "id": "D9",   "name": "Digital 9 (PWM)",   "type": "pwm",    "voltage": 5.0, "maxCurrent": 0.04, "tolerance": "5V tolerant" },
+      { "id": "D13",  "name": "Digital 13 (LED)",  "type": "gpio",   "voltage": 5.0, "maxCurrent": 0.04, "tolerance": "5V tolerant" },
+      { "id": "A0",   "name": "Analog 0 (ADC)",    "type": "adc",    "voltage": 5.0, "maxCurrent": 0.01 },
+      { "id": "A1",   "name": "Analog 1 (ADC)",    "type": "adc",    "voltage": 5.0, "maxCurrent": 0.01 },
+      { "id": "SDA",  "name": "I2C SDA (A4)",      "type": "i2c",    "voltage": 5.0, "maxCurrent": 0.04, "tolerance": "5V tolerant" },
+      { "id": "SCL",  "name": "I2C SCL (A5)",      "type": "i2c",    "voltage": 5.0, "maxCurrent": 0.04, "tolerance": "5V tolerant" },
+      { "id": "5V",   "name": "5V Power",          "type": "power",  "voltage": 5.0, "maxCurrent": 0.5 },
+      { "id": "3V3",  "name": "3.3V Power",        "type": "power",  "voltage": 3.3, "maxCurrent": 0.05 },
+      { "id": "GND",  "name": "Ground",            "type": "ground", "voltage": 0.0 }
+    ],
+    "electrical": {
+      "operatingVoltage": 5.0,
+      "maxCurrent": 0.5,
+      "quiescentCurrent": 0.02,
+      "peakCurrent": 0.8,
+      "powerConsumption": 0.25
+    },
+    "physical": {
+      "dimensions": { "length": 68.6, "width": 53.4, "height": 15 },
+      "mass": 25,
+      "mounting": "modular"
+    },
+    "thermal": {
+      "operatingTemperature": { "min": -40, "max": 85 },
+      "thermalResistance": 80,
+      "dissipation": 0.3
+    },
+    "validation": { "status": "official", "issues": [] }
+  },
+  {
+    "id": "output.led.generic",
+    "name": "Generic LED",
+    "category": "Outputs/LED",
+    "description": "Standard light-emitting diode (3mm or 5mm, red, green, or yellow)",
+    "simulationLevel": "functional",
+    "tags": ["led", "output", "indicator", "light"],
+    "pins": [
+      { "id": "ANODE",   "name": "Anode (+)",   "type": "power",  "voltage": 3.3, "maxCurrent": 0.02 },
+      { "id": "CATHODE", "name": "Cathode (-)", "type": "ground", "voltage": 0.0 }
+    ],
+    "electrical": {
+      "operatingVoltage": 3.3,
+      "maxCurrent": 0.02,
+      "quiescentCurrent": 0.0,
+      "peakCurrent": 0.03,
+      "powerConsumption": 0.066
+    },
+    "physical": {
+      "dimensions": { "length": 5, "width": 5, "height": 8 },
+      "mass": 1,
+      "mounting": "through-hole"
+    },
+    "thermal": {
+      "operatingTemperature": { "min": -20, "max": 80 }
+    },
+    "validation": {
+      "status": "official",
+      "issues": ["Requires current-limiting resistor (typically 220-470Ω for 3.3V)"]
+    }
+  },
+  {
+    "id": "input.button.generic",
+    "name": "Generic Push Button",
+    "category": "Inputs/Button",
+    "description": "Momentary tactile push button switch (normally open)",
+    "simulationLevel": "functional",
+    "tags": ["button", "input", "switch", "tactile"],
+    "pins": [
+      { "id": "PIN_A", "name": "Terminal A", "type": "gpio",   "voltage": 5.0, "maxCurrent": 0.5, "tolerance": "5V tolerant" },
+      { "id": "PIN_B", "name": "Terminal B", "type": "ground", "voltage": 0.0 }
+    ],
+    "electrical": {
+      "operatingVoltage": 5.0,
+      "maxCurrent": 0.5,
+      "quiescentCurrent": 0.0,
+      "peakCurrent": 0.5,
+      "powerConsumption": 0.0
+    },
+    "physical": {
+      "dimensions": { "length": 6, "width": 6, "height": 5 },
+      "mass": 1,
+      "mounting": "through-hole"
+    },
+    "thermal": {
+      "operatingTemperature": { "min": -40, "max": 85 }
+    },
+    "validation": {
+      "status": "official",
+      "issues": ["Use a pull-up or pull-down resistor to define the idle logic level"]
+    }
+  },
+  {
+    "id": "actuator.servo.sg90",
+    "name": "SG90 Micro Servo",
+    "category": "Actuators/Servo",
+    "description": "Small 9g servo motor for angular positioning (0-180 degrees)",
+    "simulationLevel": "functional",
+    "tags": ["servo", "actuator", "pwm", "angular"],
+    "pins": [
+      { "id": "VCC",    "name": "VCC (5V Power)",    "type": "power",  "voltage": 5.0, "maxCurrent": 0.5 },
+      { "id": "GND",    "name": "Ground",            "type": "ground", "voltage": 0.0 },
+      { "id": "SIGNAL", "name": "Signal (PWM Input)", "type": "pwm",    "voltage": 5.0, "tolerance": "5V or 3.3V compatible" }
+    ],
+    "electrical": {
+      "operatingVoltage": 5.0,
+      "maxCurrent": 0.5,
+      "quiescentCurrent": 0.02,
+      "peakCurrent": 0.9,
+      "powerConsumption": 2.5
+    },
+    "physical": {
+      "dimensions": { "length": 22.8, "width": 11.5, "height": 20 },
+      "mass": 9,
+      "mounting": "modular"
+    },
+    "thermal": {
+      "operatingTemperature": { "min": 0, "max": 55 },
+      "dissipation": 0.3
+    },
+    "validation": { "status": "official", "issues": [] }
+  },
+  {
+    "id": "actuator.motor.dc.generic",
+    "name": "Generic DC Motor",
+    "category": "Actuators/Motor/DC",
+    "description": "Generic brushed DC motor (3-12V, 200-300 RPM no-load), suitable for robot wheels",
+    "simulationLevel": "behavioral",
+    "tags": ["motor", "dc", "actuator", "wheel", "drive"],
+    "pins": [
+      { "id": "MOTOR_A", "name": "Motor Terminal A (+)", "type": "power",  "voltage": 6.0, "maxCurrent": 2.0 },
+      { "id": "MOTOR_B", "name": "Motor Terminal B (-)", "type": "ground", "voltage": 0.0 }
+    ],
+    "electrical": {
+      "operatingVoltage": 6.0,
+      "maxCurrent": 2.0,
+      "quiescentCurrent": 0.1,
+      "peakCurrent": 3.5,
+      "powerConsumption": 6.0
+    },
+    "physical": {
+      "dimensions": { "length": 70, "width": 37, "height": 32 },
+      "mass": 80,
+      "mounting": "modular"
+    },
+    "thermal": {
+      "operatingTemperature": { "min": -20, "max": 70 },
+      "thermalResistance": 30,
+      "dissipation": 2.0
+    },
+    "validation": {
+      "status": "official",
+      "issues": [
+        "Never connect a DC motor directly to a microcontroller GPIO — use a motor driver",
+        "Flyback diode required to protect driver from back-EMF"
+      ]
+    }
+  },
+  {
+    "id": "sensor.hcsr04.generic",
+    "name": "HC-SR04 Ultrasonic Distance Sensor",
+    "category": "Sensors/Distance/Ultrasonic",
+    "description": "Ultrasonic distance measurement sensor for ranging from 2cm to 4m",
+    "simulationLevel": "functional",
+    "tags": ["sensor", "ultrasonic", "distance", "ranging"],
+    "pins": [
+      { "id": "VCC",  "name": "VCC (5V Power)", "type": "power",  "voltage": 5.0, "maxCurrent": 0.015 },
+      { "id": "GND",  "name": "Ground",         "type": "ground", "voltage": 0.0 },
+      { "id": "TRIG", "name": "Trigger (Input)", "type": "gpio",   "voltage": 5.0, "tolerance": "5V input" },
+      { "id": "ECHO", "name": "Echo (Output)",   "type": "gpio",   "voltage": 5.0, "maxCurrent": 0.01, "tolerance": "5V output - WARNING: may damage 3.3V inputs" }
+    ],
+    "electrical": {
+      "operatingVoltage": 5.0,
+      "maxCurrent": 0.015,
+      "quiescentCurrent": 0.005,
+      "peakCurrent": 0.02,
+      "powerConsumption": 0.075
+    },
+    "physical": {
+      "dimensions": { "length": 43, "width": 20, "height": 17 },
+      "mass": 5,
+      "mounting": "modular"
+    },
+    "thermal": {
+      "operatingTemperature": { "min": -15, "max": 70 }
+    },
+    "validation": {
+      "status": "official",
+      "issues": ["ECHO output is 5V - requires voltage divider or level shifter for 3.3V microcontrollers"]
+    }
+  },
+  {
+    "id": "power.battery.generic",
+    "name": "Generic Battery Pack",
+    "category": "Power/Battery",
+    "description": "Generic battery pack (18650 cell, 2S1P, 7.4V nominal)",
+    "simulationLevel": "behavioral",
+    "tags": ["battery", "power", "lithium", "18650"],
+    "pins": [
+      { "id": "POSITIVE", "name": "Positive (+)", "type": "power",  "voltage": 7.4, "maxCurrent": 10.0 },
+      { "id": "NEGATIVE", "name": "Negative (-)", "type": "ground", "voltage": 0.0 }
+    ],
+    "electrical": {
+      "operatingVoltage": 7.4,
+      "maxCurrent": 10.0,
+      "quiescentCurrent": 0.0,
+      "peakCurrent": 15.0,
+      "powerConsumption": 0.0
+    },
+    "physical": {
+      "dimensions": { "length": 70, "width": 50, "height": 30 },
+      "mass": 180,
+      "mounting": "modular"
+    },
+    "thermal": {
+      "operatingTemperature": { "min": -10, "max": 50 }
+    },
+    "validation": { "status": "official", "issues": [] }
+  },
+  {
+    "id": "power.buckconverter.generic",
+    "name": "Generic Buck Converter",
+    "category": "Power/Converter",
+    "description": "Step-down DC-DC converter (7.4V to 5.0V, adjustable output)",
+    "simulationLevel": "behavioral",
+    "tags": ["buck", "converter", "power", "step-down", "dcdc"],
+    "pins": [
+      { "id": "VIN_POSITIVE",  "name": "Input (+)",  "type": "power",  "voltage": 7.4, "maxCurrent": 10.0 },
+      { "id": "VIN_NEGATIVE",  "name": "Input (-)",  "type": "ground", "voltage": 0.0 },
+      { "id": "VOUT_POSITIVE", "name": "Output (+)", "type": "power",  "voltage": 5.0, "maxCurrent": 5.0 },
+      { "id": "VOUT_NEGATIVE", "name": "Output (-)", "type": "ground", "voltage": 0.0 }
+    ],
+    "electrical": {
+      "operatingVoltage": 7.4,
+      "maxCurrent": 10.0,
+      "quiescentCurrent": 0.05,
+      "peakCurrent": 12.0,
+      "powerConsumption": 0.5
+    },
+    "physical": {
+      "dimensions": { "length": 52, "width": 25, "height": 15 },
+      "mass": 20,
+      "mounting": "modular"
+    },
+    "thermal": {
+      "operatingTemperature": { "min": -20, "max": 80 },
+      "thermalResistance": 100,
+      "dissipation": 0.8
+    },
+    "validation": { "status": "official", "issues": [] }
+  },
+  {
+    "id": "driver.motor.l298n",
+    "name": "L298N Dual H-Bridge Motor Driver",
+    "category": "Drivers/Motor",
+    "description": "Dual H-bridge motor driver capable of driving two DC motors or one stepper motor (up to 2A per channel)",
+    "simulationLevel": "behavioral",
+    "tags": ["motor-driver", "h-bridge", "l298n", "driver"],
+    "pins": [
+      { "id": "ENA",    "name": "Enable A (PWM speed CH1)", "type": "pwm",    "voltage": 5.0, "maxCurrent": 0.01 },
+      { "id": "ENB",    "name": "Enable B (PWM speed CH2)", "type": "pwm",    "voltage": 5.0, "maxCurrent": 0.01 },
+      { "id": "IN1",    "name": "Direction Input 1",        "type": "gpio",   "voltage": 5.0, "maxCurrent": 0.01 },
+      { "id": "IN2",    "name": "Direction Input 2",        "type": "gpio",   "voltage": 5.0, "maxCurrent": 0.01 },
+      { "id": "IN3",    "name": "Direction Input 3",        "type": "gpio",   "voltage": 5.0, "maxCurrent": 0.01 },
+      { "id": "IN4",    "name": "Direction Input 4",        "type": "gpio",   "voltage": 5.0, "maxCurrent": 0.01 },
+      { "id": "OUT1",   "name": "Motor A Terminal 1",       "type": "power",  "voltage": 12.0, "maxCurrent": 2.0 },
+      { "id": "OUT2",   "name": "Motor A Terminal 2",       "type": "power",  "voltage": 12.0, "maxCurrent": 2.0 },
+      { "id": "OUT3",   "name": "Motor B Terminal 1",       "type": "power",  "voltage": 12.0, "maxCurrent": 2.0 },
+      { "id": "OUT4",   "name": "Motor B Terminal 2",       "type": "power",  "voltage": 12.0, "maxCurrent": 2.0 },
+      { "id": "VCC",    "name": "Motor Power Supply (6-12V)","type": "power", "voltage": 12.0, "maxCurrent": 4.0 },
+      { "id": "5V_OUT", "name": "5V Logic Output",          "type": "power",  "voltage": 5.0,  "maxCurrent": 0.5 },
+      { "id": "GND",    "name": "Ground",                   "type": "ground", "voltage": 0.0 }
+    ],
+    "electrical": {
+      "operatingVoltage": 12.0,
+      "maxCurrent": 4.0,
+      "quiescentCurrent": 0.06,
+      "peakCurrent": 6.0,
+      "powerConsumption": 3.0
+    },
+    "physical": {
+      "dimensions": { "length": 43, "width": 43, "height": 27 },
+      "mass": 30,
+      "mounting": "modular"
+    },
+    "thermal": {
+      "operatingTemperature": { "min": -25, "max": 130 },
+      "thermalResistance": 35,
+      "dissipation": 2.5
+    },
+    "validation": {
+      "status": "official",
+      "issues": [
+        "L298N has ~2V dropout per channel; consider using MOSFET drivers for efficiency",
+        "May overheat driving motors at full load without heatsink"
+      ]
+    }
+  },
+  {
+    "id": "board.sbc.generic",
+    "name": "Generic SBC (Single-Board Computer)",
+    "category": "Boards/SBC",
+    "description": "Generic single-board computer placeholder (Raspberry Pi class). Runs Linux. Provides GPIO, USB, Ethernet, Wi-Fi.",
+    "simulationLevel": "stub",
+    "tags": ["sbc", "linux", "raspberry-pi", "board"],
+    "pins": [
+      { "id": "GPIO_HEADER_5V",  "name": "5V Power Pin",        "type": "power",  "voltage": 5.0, "maxCurrent": 3.0 },
+      { "id": "GPIO_HEADER_3V3", "name": "3.3V Power Pin",      "type": "power",  "voltage": 3.3, "maxCurrent": 0.5 },
+      { "id": "GPIO_HEADER_GND", "name": "Ground",              "type": "ground", "voltage": 0.0 },
+      { "id": "GPIO2",           "name": "GPIO 2 (I2C SDA)",    "type": "i2c",    "voltage": 3.3, "maxCurrent": 0.016, "tolerance": "3.3V tolerant" },
+      { "id": "GPIO3",           "name": "GPIO 3 (I2C SCL)",    "type": "i2c",    "voltage": 3.3, "maxCurrent": 0.016, "tolerance": "3.3V tolerant" },
+      { "id": "GPIO14",          "name": "GPIO 14 (UART TX)",   "type": "uart",   "voltage": 3.3, "maxCurrent": 0.016, "tolerance": "3.3V tolerant" },
+      { "id": "GPIO15",          "name": "GPIO 15 (UART RX)",   "type": "uart",   "voltage": 3.3, "maxCurrent": 0.016, "tolerance": "3.3V tolerant" },
+      { "id": "GPIO18",          "name": "GPIO 18 (SPI CLK)",   "type": "spi",    "voltage": 3.3, "maxCurrent": 0.016, "tolerance": "3.3V tolerant" }
+    ],
+    "electrical": {
+      "operatingVoltage": 5.0,
+      "maxCurrent": 3.0,
+      "quiescentCurrent": 0.5,
+      "peakCurrent": 3.0,
+      "powerConsumption": 5.0
+    },
+    "physical": {
+      "dimensions": { "length": 85, "width": 56, "height": 17 },
+      "mass": 45,
+      "mounting": "modular"
+    },
+    "thermal": {
+      "operatingTemperature": { "min": 0, "max": 70 },
+      "thermalResistance": 15,
+      "dissipation": 3.5
+    },
+    "validation": {
+      "status": "community",
+      "issues": [
+        "Generic SBC stub — electrical behavior not modeled; configure for specific SBC model",
+        "Requires heatsink or active cooling for sustained compute workloads"
+      ]
+    }
+  },
+  {
+    "id": "sensor.camera.generic",
+    "name": "Generic Camera Module",
+    "category": "Sensors/Vision/Camera",
+    "description": "Generic camera module placeholder (CSI or USB). Provides video/image capture for vision applications.",
+    "simulationLevel": "stub",
+    "tags": ["camera", "vision", "sensor", "csi", "usb"],
+    "pins": [
+      { "id": "CSI_DATA",  "name": "CSI Data Interface",  "type": "spi",    "voltage": 3.3, "maxCurrent": 0.01 },
+      { "id": "CSI_CLK",   "name": "CSI Clock",           "type": "spi",    "voltage": 3.3, "maxCurrent": 0.01 },
+      { "id": "I2C_SDA",   "name": "I2C SDA (Config)",    "type": "i2c",    "voltage": 3.3, "maxCurrent": 0.01 },
+      { "id": "I2C_SCL",   "name": "I2C SCL (Config)",    "type": "i2c",    "voltage": 3.3, "maxCurrent": 0.01 },
+      { "id": "VCC",       "name": "Power (3.3V)",         "type": "power",  "voltage": 3.3, "maxCurrent": 0.25 },
+      { "id": "GND",       "name": "Ground",              "type": "ground", "voltage": 0.0 }
+    ],
+    "electrical": {
+      "operatingVoltage": 3.3,
+      "maxCurrent": 0.25,
+      "quiescentCurrent": 0.05,
+      "peakCurrent": 0.4,
+      "powerConsumption": 0.5
+    },
+    "physical": {
+      "dimensions": { "length": 25, "width": 24, "height": 9 },
+      "mass": 3,
+      "mounting": "modular"
+    },
+    "thermal": {
+      "operatingTemperature": { "min": -20, "max": 70 }
+    },
+    "validation": {
+      "status": "community",
+      "issues": ["Generic camera stub — frame rate and resolution not modeled; configure for specific module"]
+    }
+  },
+  {
+    "id": "sensor.lidar.generic",
+    "name": "Generic LiDAR Module",
+    "category": "Sensors/Distance/LiDAR",
+    "description": "Generic 2D LiDAR module placeholder (360-degree scan, UART/USB interface). Suitable for robot navigation and obstacle avoidance.",
+    "simulationLevel": "stub",
+    "tags": ["lidar", "sensor", "distance", "mapping", "navigation"],
+    "pins": [
+      { "id": "TX",      "name": "UART TX (Data Out)", "type": "uart",   "voltage": 3.3, "maxCurrent": 0.01 },
+      { "id": "RX",      "name": "UART RX (Control)",  "type": "uart",   "voltage": 3.3, "maxCurrent": 0.01 },
+      { "id": "MOTOR_EN","name": "Motor Enable",       "type": "gpio",   "voltage": 3.3, "maxCurrent": 0.01 },
+      { "id": "VCC",     "name": "Power (5V)",         "type": "power",  "voltage": 5.0, "maxCurrent": 0.8 },
+      { "id": "GND",     "name": "Ground",             "type": "ground", "voltage": 0.0 }
+    ],
+    "electrical": {
+      "operatingVoltage": 5.0,
+      "maxCurrent": 0.8,
+      "quiescentCurrent": 0.1,
+      "peakCurrent": 1.0,
+      "powerConsumption": 3.0
+    },
+    "physical": {
+      "dimensions": { "length": 98, "width": 70, "height": 60 },
+      "mass": 170,
+      "mounting": "modular"
+    },
+    "thermal": {
+      "operatingTemperature": { "min": -10, "max": 50 }
+    },
+    "validation": {
+      "status": "community",
+      "issues": [
+        "Generic LiDAR stub — scan rate and range accuracy not modeled",
+        "Mount at robot perimeter with unobstructed 360° field of view"
+      ]
+    }
+  },
+  {
+    "id": "network.wifi.generic",
+    "name": "Generic Wi-Fi Module",
+    "category": "Network/WiFi",
+    "description": "Generic Wi-Fi router/module placeholder (802.11 b/g/n, UART or SPI interface to host MCU)",
+    "simulationLevel": "stub",
+    "tags": ["wifi", "network", "wireless", "iot", "802.11"],
+    "pins": [
+      { "id": "TX",   "name": "UART TX", "type": "uart",   "voltage": 3.3, "maxCurrent": 0.01 },
+      { "id": "RX",   "name": "UART RX", "type": "uart",   "voltage": 3.3, "maxCurrent": 0.01 },
+      { "id": "RST",  "name": "Reset",   "type": "gpio",   "voltage": 3.3, "maxCurrent": 0.01 },
+      { "id": "EN",   "name": "Enable",  "type": "gpio",   "voltage": 3.3, "maxCurrent": 0.01 },
+      { "id": "VCC",  "name": "Power (3.3V)", "type": "power",  "voltage": 3.3, "maxCurrent": 0.35 },
+      { "id": "GND",  "name": "Ground",  "type": "ground", "voltage": 0.0 }
+    ],
+    "electrical": {
+      "operatingVoltage": 3.3,
+      "maxCurrent": 0.35,
+      "quiescentCurrent": 0.02,
+      "peakCurrent": 0.5,
+      "powerConsumption": 0.3
+    },
+    "physical": {
+      "dimensions": { "length": 24, "width": 16, "height": 3 },
+      "mass": 2,
+      "mounting": "modular"
+    },
+    "thermal": {
+      "operatingTemperature": { "min": -40, "max": 85 }
+    },
+    "validation": {
+      "status": "community",
+      "issues": ["Generic Wi-Fi stub — protocol behavior not modeled; configure for specific module (ESP-AT, WINC, etc.)"]
+    }
+  }
+]

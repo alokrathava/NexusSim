@@ -50,6 +50,7 @@ add_library(nexussim_engine_core STATIC
   src/diagnostics/DiagnosticsEngine.cpp
   src/toolchain/ToolchainEngine.cpp
   src/inference/CodeHardwareInferenceEngine.cpp
+  src/registry/ComponentRegistryEngine.cpp
 )
 
 target_include_directories(nexussim_engine_core
@@ -107,6 +108,11 @@ add_test(NAME EngineApiTests COMMAND engine_api_tests)
 add_executable(project_engine_fs_tests tests/project_engine_fs_tests.cpp)
 target_link_libraries(project_engine_fs_tests PRIVATE nexussim_engine_core)
 add_test(NAME ProjectEngineFsTests COMMAND project_engine_fs_tests)
+
+# ComponentRegistryEngine tests: load, lookup, search, validation, diagnostics.
+add_executable(component_registry_tests tests/component_registry_tests.cpp)
+target_link_libraries(component_registry_tests PRIVATE nexussim_engine_core)
+add_test(NAME ComponentRegistryTests COMMAND component_registry_tests)
 
 # -----------------------------------------------------------------------------
 # Build summary

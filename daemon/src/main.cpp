@@ -1,3 +1,4 @@
+#include <filesystem>
 #include <iostream>
 #include <string>
 
@@ -10,6 +11,7 @@
 #include <nexussim/inference/CodeHardwareInferenceEngine.hpp>
 #include <nexussim/physical/PhysicalLayoutEngine.hpp>
 #include <nexussim/project/ProjectEngine.hpp>
+#include <nexussim/registry/ComponentRegistryEngine.hpp>
 #include <nexussim/simulation/SimulationRuntimeEngine.hpp>
 #include <nexussim/thermal/ThermalCoolingEngine.hpp>
 #include <nexussim/toolchain/ToolchainEngine.hpp>
@@ -27,10 +29,21 @@ void printHelp() {
       << "  --version                         Show version\n"
       << "  --help, -h                        Show this help message\n"
       << "\n"
-      << "Commands:\n"
+      << "Project commands:\n"
       << "  create-project <parent-dir> <name>   Create a new NexusSim project\n"
       << "  open-project   <project-path>        Open and verify a project\n"
-      << "  validate-project <project-path>      Validate project structure\n";
+      << "  validate-project <project-path>      Validate project structure\n"
+      << "\n"
+      << "Component registry commands:\n"
+      << "  list-components [--registry <path>]                    List all loaded components\n"
+      << "  search-components [--category <cat>] [--tag <tag>]\n"
+      << "                    [--pin-type <type>] [--name <str>]\n"
+      << "                    [--registry <path>]                   Search components\n"
+      << "  show-component <id> [--registry <path>]                Show a component by ID\n"
+      << "  validate-components <project-path> [--registry <path>] Validate project components\n"
+      << "\n"
+      << "If --registry is omitted, the built-in registry is searched relative to the\n"
+      << "working directory: registry/components/builtin-components.json\n";
 }
 
 void printHealth() {
@@ -84,13 +97,14 @@ void printEngines() {
   nexussim::diagnostics::DiagnosticsEngine     diagnosticsEngine;
   nexussim::toolchain::ToolchainEngine         toolchainEngine;
   nexussim::inference::CodeHardwareInferenceEngine inferenceEngine;
+  nexussim::registry::ComponentRegistryEngine  registryEngine;
 
   const nexussim::core::EngineStatus statuses[] = {
       projectEngine.status(),    graphEngine.status(),
       electricalEngine.status(), physicalEngine.status(),
       thermalEngine.status(),    simulationEngine.status(),
       diagnosticsEngine.status(),toolchainEngine.status(),
-      inferenceEngine.status(),
+      inferenceEngine.status(),  registryEngine.status(),
   };
   constexpr std::size_t total = std::size(statuses);
 
@@ -175,6 +189,190 @@ int cmdValidateProject(const std::string& projectPath) {
   return result.valid ? 0 : 1;
 }
 
+// ---------------------------------------------------------------------------
+// Registry helpers
+// ---------------------------------------------------------------------------
+
+// Try to locate builtin-components.json relative to CWD or one level up.
+std::filesystem::path findDefaultRegistry() {
+  for (const char* rel : {
+           "registry/components/builtin-components.json",
+           "../registry/components/builtin-components.json",
+           "../../registry/components/builtin-components.json",
+       }) {
+    std::filesystem::path p{rel};
+    std::error_code ec;
+    if (std::filesystem::exists(p, ec)) {
+      return p;
+    }
+  }
+  return {};
+}
+
+// Parse flags from argv. Returns the value for --flag, or "" if absent.
+std::string parseFlag(int argc, char* argv[], const std::string& flag) {
+  for (int i = 1; i < argc - 1; ++i) {
+    if (std::string(argv[i]) == flag) {
+      return argv[i + 1];
+    }
+  }
+  return {};
+}
+
+// Load a registry from an optional explicit path, falling back to the default.
+// Returns the loaded engine; prints a warning to stderr if nothing was loaded.
+nexussim::registry::ComponentRegistryEngine loadRegistry(
+    const std::string& explicitPath) {
+  nexussim::registry::ComponentRegistryEngine engine;
+
+  const std::filesystem::path path =
+      explicitPath.empty() ? findDefaultRegistry()
+                           : std::filesystem::path(explicitPath);
+
+  if (path.empty()) {
+    std::cerr << "Warning: No built-in registry found. "
+                 "Use --registry <path> to specify one.\n";
+    return engine;
+  }
+
+  const auto result = engine.loadFromFile(path);
+  if (!result.success) {
+    std::cerr << "Error loading registry '" << path.string()
+              << "': " << result.errorMessage << "\n";
+  } else if (result.loadedCount > 0) {
+    std::cerr << "Loaded " << result.loadedCount << " component(s) from "
+              << path.string() << "\n";
+  }
+  for (const auto& d : result.diagnostics) {
+    std::cerr << "  ["
+              << nexussim::diagnostics::diagnosticSeverityToString(d.severity)
+              << "] " << d.message << "\n";
+  }
+  return engine;
+}
+
+// --- Component registry commands ---
+
+int cmdListComponents(const std::string& registryPath) {
+  const auto engine = loadRegistry(registryPath);
+  const auto components = engine.listAllComponents();
+  std::cout << "Components (" << components.size() << "):\n";
+  for (const auto& c : components) {
+    std::cout << "  " << c.id << "  [" << c.category << "]  " << c.name
+              << "\n";
+  }
+  return 0;
+}
+
+int cmdSearchComponents(int argc, char* argv[]) {
+  const std::string category  = parseFlag(argc, argv, "--category");
+  const std::string tag       = parseFlag(argc, argv, "--tag");
+  const std::string pinType   = parseFlag(argc, argv, "--pin-type");
+  const std::string name      = parseFlag(argc, argv, "--name");
+  const std::string registry  = parseFlag(argc, argv, "--registry");
+
+  const auto engine = loadRegistry(registry);
+
+  nexussim::registry::ComponentSearchQuery q;
+  q.categoryPrefix = category;
+  q.tag            = tag;
+  q.pinType        = pinType;
+  q.nameContains   = name;
+
+  const auto result = engine.searchComponents(q);
+  std::cout << "Found " << result.totalCount << " component(s):\n";
+  for (const auto& c : result.components) {
+    std::cout << "  " << c.id << "  [" << c.category << "]  " << c.name
+              << "\n";
+  }
+  return 0;
+}
+
+int cmdShowComponent(const std::string& componentId,
+                     const std::string& registryPath) {
+  const auto engine = loadRegistry(registryPath);
+  const auto result = engine.getComponentById(componentId);
+  if (!result.found) {
+    std::cerr << "Error: " << result.errorMessage << "\n";
+    return 1;
+  }
+  const auto& c = *result.component;
+  std::cout << "ID:          " << c.id              << "\n"
+            << "Name:        " << c.name            << "\n"
+            << "Category:    " << c.category        << "\n"
+            << "Description: " << c.description     << "\n"
+            << "Simulation:  " << c.simulationLevel << "\n"
+            << "Status:      " << c.validationStatus << "\n";
+  std::cout << "Tags:       ";
+  for (const auto& t : c.tags) {
+    std::cout << " " << t;
+  }
+  std::cout << "\n";
+  std::cout << "Pins (" << c.pins.size() << "):\n";
+  for (const auto& p : c.pins) {
+    std::cout << "  " << p.id << "  type=" << p.type
+              << "  voltage=" << p.voltage << "V\n";
+  }
+  if (!c.validationIssues.empty()) {
+    std::cout << "Known issues (" << c.validationIssues.size() << "):\n";
+    for (const auto& issue : c.validationIssues) {
+      std::cout << "  - " << issue << "\n";
+    }
+  }
+  return 0;
+}
+
+int cmdValidateComponents(const std::string& projectPath,
+                          const std::string& registryPath) {
+  auto engine = loadRegistry(registryPath);
+
+  const auto localResult = engine.loadProjectComponents(projectPath);
+  if (!localResult.success && !localResult.errorCode.empty()) {
+    std::cerr << "Error loading project components [" << localResult.errorCode
+              << "]: " << localResult.errorMessage << "\n";
+    return 1;
+  }
+
+  bool hasErrors = false;
+  const auto allDiags = [&]() -> std::vector<nexussim::diagnostics::Diagnostic> {
+    std::vector<nexussim::diagnostics::Diagnostic> combined;
+    for (const auto& d : localResult.diagnostics) {
+      combined.push_back(d);
+    }
+    return combined;
+  }();
+
+  if (allDiags.empty()) {
+    std::cout << "No component registry issues found for project: "
+              << projectPath << "\n";
+    std::cout << "Total components available: " << engine.componentCount()
+              << "\n";
+    return 0;
+  }
+
+  std::cout << "Component registry diagnostics (" << allDiags.size()
+            << "):\n";
+  for (const auto& d : allDiags) {
+    const bool isErr =
+        d.severity == nexussim::diagnostics::DiagnosticSeverity::Error;
+    if (isErr) {
+      hasErrors = true;
+    }
+    std::cout << "  ["
+              << nexussim::diagnostics::diagnosticSeverityToString(d.severity)
+              << "] " << d.message << "\n";
+    if (!d.reason.empty()) {
+      std::cout << "    Reason: " << d.reason << "\n";
+    }
+    if (!d.suggestedFix.empty()) {
+      std::cout << "    Fix:    " << d.suggestedFix << "\n";
+    }
+  }
+  std::cout << "Total components available: " << engine.componentCount()
+            << "\n";
+  return hasErrors ? 1 : 0;
+}
+
 } // namespace
 
 int main(int argc, char* argv[]) {
@@ -217,6 +415,29 @@ int main(int argc, char* argv[]) {
         return 1;
       }
       return cmdValidateProject(argv[2]);
+    }
+    if (arg == "list-components") {
+      const std::string reg = parseFlag(argc, argv, "--registry");
+      return cmdListComponents(reg);
+    }
+    if (arg == "search-components") {
+      return cmdSearchComponents(argc, argv);
+    }
+    if (arg == "show-component") {
+      if (argc < 3) {
+        std::cerr << "Usage: nexussim_daemon show-component <id> [--registry <path>]\n";
+        return 1;
+      }
+      const std::string reg = parseFlag(argc, argv, "--registry");
+      return cmdShowComponent(argv[2], reg);
+    }
+    if (arg == "validate-components") {
+      if (argc < 3) {
+        std::cerr << "Usage: nexussim_daemon validate-components <project-path> [--registry <path>]\n";
+        return 1;
+      }
+      const std::string reg = parseFlag(argc, argv, "--registry");
+      return cmdValidateComponents(argv[2], reg);
     }
 
     std::cerr << "Unknown option or command: " << arg << "\n";

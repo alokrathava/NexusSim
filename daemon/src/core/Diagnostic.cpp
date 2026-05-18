@@ -29,8 +29,9 @@ const char* diagnosticCategoryToString(DiagnosticCategory category) noexcept {
     case DiagnosticCategory::FirmwareBinding: return "firmware_binding";
     case DiagnosticCategory::Simulation:      return "simulation";
     case DiagnosticCategory::PhysicalLayout:  return "physical_layout";
-    case DiagnosticCategory::Safety:          return "safety";
-    case DiagnosticCategory::Manufacturing:   return "manufacturing";
+    case DiagnosticCategory::Safety:             return "safety";
+    case DiagnosticCategory::Manufacturing:      return "manufacturing";
+    case DiagnosticCategory::ComponentRegistry:  return "component_registry";
   }
   return "unknown";
 }
