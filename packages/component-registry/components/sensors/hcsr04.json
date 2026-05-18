@@ -1,0 +1,69 @@
+{
+  "id": "sensor.hcsr04.generic",
+  "name": "HC-SR04 Ultrasonic Distance Sensor",
+  "category": "Sensors/Distance/Ultrasonic",
+  "description": "Ultrasonic distance measurement sensor for ranging from 2cm to 4m",
+  "simulationLevel": "functional",
+  "pins": [
+    {
+      "id": "VCC",
+      "name": "VCC (5V Power)",
+      "type": "power",
+      "voltage": 5.0,
+      "maxCurrent": 0.015
+    },
+    {
+      "id": "GND",
+      "name": "Ground",
+      "type": "ground",
+      "voltage": 0
+    },
+    {
+      "id": "TRIG",
+      "name": "Trigger (Input)",
+      "type": "gpio",
+      "voltage": 5.0,
+      "tolerance": "5V input"
+    },
+    {
+      "id": "ECHO",
+      "name": "Echo (Output)",
+      "type": "gpio",
+      "voltage": 5.0,
+      "maxCurrent": 0.01,
+      "tolerance": "5V output - WARNING: may damage 3.3V inputs"
+    }
+  ],
+  "electrical": {
+    "operatingVoltage": 5.0,
+    "maxCurrent": 0.015,
+    "quiescentCurrent": 0.005,
+    "peakCurrent": 0.02,
+    "powerConsumption": 0.075
+  },
+  "physical": {
+    "dimensions": {
+      "length": 43,
+      "width": 20,
+      "height": 17
+    },
+    "mass": 5,
+    "mounting": "modular"
+  },
+  "thermal": {
+    "operatingTemperature": {
+      "min": -15,
+      "max": 70
+    }
+  },
+  "visual": {
+    "icon": "sensor-ultrasonic",
+    "color": "#2196F3"
+  },
+  "validation": {
+    "status": "official",
+    "issues": [
+      "ECHO output is 5V - requires voltage divider or level shifter for 3.3V microcontrollers"
+    ]
+  }
+}

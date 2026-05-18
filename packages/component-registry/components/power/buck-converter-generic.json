@@ -1,0 +1,67 @@
+{
+  "id": "power.buckconverter.generic",
+  "name": "Generic Buck Converter",
+  "category": "Power/Converter",
+  "description": "Step-down DC-DC converter (7.4V to 5.0V, adjustable)",
+  "simulationLevel": "behavioral",
+  "pins": [
+    {
+      "id": "VIN_POSITIVE",
+      "name": "Input (+)",
+      "type": "power",
+      "voltage": 7.4,
+      "maxCurrent": 10.0
+    },
+    {
+      "id": "VIN_NEGATIVE",
+      "name": "Input (-)",
+      "type": "ground",
+      "voltage": 0
+    },
+    {
+      "id": "VOUT_POSITIVE",
+      "name": "Output (+)",
+      "type": "power",
+      "voltage": 5.0,
+      "maxCurrent": 5.0
+    },
+    {
+      "id": "VOUT_NEGATIVE",
+      "name": "Output (-)",
+      "type": "ground",
+      "voltage": 0
+    }
+  ],
+  "electrical": {
+    "operatingVoltage": 7.4,
+    "maxCurrent": 10.0,
+    "quiescentCurrent": 0.05,
+    "peakCurrent": 12.0,
+    "powerConsumption": 0.5
+  },
+  "physical": {
+    "dimensions": {
+      "length": 52,
+      "width": 25,
+      "height": 15
+    },
+    "mass": 20,
+    "mounting": "modular"
+  },
+  "thermal": {
+    "operatingTemperature": {
+      "min": -20,
+      "max": 80
+    },
+    "thermalResistance": 100,
+    "dissipation": 0.8
+  },
+  "visual": {
+    "icon": "converter",
+    "color": "#4CAF50"
+  },
+  "validation": {
+    "status": "official",
+    "issues": []
+  }
+}

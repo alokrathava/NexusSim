@@ -1,0 +1,31 @@
+{
+  "name": "nexussim",
+  "version": "0.1.0",
+  "description": "Local-first, desktop-first IDE for IoT, robotics, and embedded systems",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "npm run -w apps/desktop dev",
+    "build": "npm run build --workspaces",
+    "test": "npm run test --workspaces",
+    "lint": "npm run lint --workspaces",
+    "typecheck": "npm run typecheck --workspaces",
+    "format": "npm run format --workspaces",
+    "validate": "npm run validate:schemas && npm run validate:components",
+    "validate:schemas": "echo 'Schema validation placeholder - schemas validated at package build time'",
+    "validate:components": "node packages/component-registry/scripts/validate-components.mjs",
+    "build:daemon": "cd daemon && cmake -B build && cmake --build build",
+    "test:daemon": "cd daemon && cmake --test-dir build --output-on-failure"
+  },
+  "devDependencies": {
+    "typescript": "^5.3.3"
+  },
+  "engines": {
+    "node": ">=18.0.0",
+    "npm": ">=9.0.0"
+  }
+}

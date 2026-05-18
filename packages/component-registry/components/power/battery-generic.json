@@ -1,0 +1,52 @@
+{
+  "id": "power.battery.generic",
+  "name": "Generic Battery Pack",
+  "category": "Power/Battery",
+  "description": "Generic battery pack (18650 cell, 2S1P, 7.4V nominal)",
+  "simulationLevel": "behavioral",
+  "pins": [
+    {
+      "id": "POSITIVE",
+      "name": "Positive (+)",
+      "type": "power",
+      "voltage": 7.4,
+      "maxCurrent": 10.0
+    },
+    {
+      "id": "NEGATIVE",
+      "name": "Negative (-)",
+      "type": "ground",
+      "voltage": 0
+    }
+  ],
+  "electrical": {
+    "operatingVoltage": 7.4,
+    "maxCurrent": 10.0,
+    "quiescentCurrent": 0,
+    "peakCurrent": 15.0,
+    "powerConsumption": 0
+  },
+  "physical": {
+    "dimensions": {
+      "length": 70,
+      "width": 50,
+      "height": 30
+    },
+    "mass": 180,
+    "mounting": "modular"
+  },
+  "thermal": {
+    "operatingTemperature": {
+      "min": -10,
+      "max": 50
+    }
+  },
+  "visual": {
+    "icon": "battery",
+    "color": "#FFEB3B"
+  },
+  "validation": {
+    "status": "official",
+    "issues": []
+  }
+}

@@ -1,0 +1,224 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://nexussim.dev/schemas/project",
+  "title": "NexusSim Project Manifest",
+  "description": "Top-level project configuration and state",
+  "type": "object",
+  "required": [
+    "schemaVersion",
+    "project",
+    "hardwareGraph",
+    "physicalLayout",
+    "firmware",
+    "simulation"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "type": "string",
+      "description": "Schema version (semver)",
+      "pattern": "^\\d+\\.\\d+\\.\\d+$"
+    },
+    "project": {
+      "type": "object",
+      "description": "Project metadata",
+      "required": ["id", "name", "version"],
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique project identifier",
+          "pattern": "^[a-z0-9][a-z0-9-]*$"
+        },
+        "name": {
+          "type": "string",
+          "description": "Human-readable project name",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "version": {
+          "type": "string",
+          "description": "Project version (semver)",
+          "pattern": "^\\d+\\.\\d+\\.\\d+(-[a-z0-9.-]+)?$"
+        },
+        "description": {
+          "type": "string",
+          "description": "Project description"
+        },
+        "author": {
+          "type": "string",
+          "description": "Project author"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Project creation timestamp"
+        },
+        "modifiedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Last modification timestamp"
+        }
+      }
+    },
+    "hardwareGraph": {
+      "type": "object",
+      "description": "Hardware component graph",
+      "required": ["nodes", "connections"],
+      "properties": {
+        "nodes": {
+          "type": "array",
+          "description": "Hardware component nodes",
+          "items": {
+            "type": "object",
+            "required": ["id", "componentId"],
+            "properties": {
+              "id": {
+                "type": "string",
+                "description": "Unique node instance ID"
+              },
+              "componentId": {
+                "type": "string",
+                "description": "Reference to component definition"
+              },
+              "label": {
+                "type": "string",
+                "description": "Human-readable label"
+              },
+              "config": {
+                "type": "object",
+                "description": "Component configuration"
+              }
+            }
+          }
+        },
+        "connections": {
+          "type": "array",
+          "description": "Connections between nodes",
+          "items": {
+            "type": "object",
+            "required": ["id", "fromNodeId", "toNodeId"],
+            "properties": {
+              "id": {
+                "type": "string",
+                "description": "Unique connection ID"
+              },
+              "fromNodeId": {
+                "type": "string"
+              },
+              "fromPinId": {
+                "type": "string"
+              },
+              "toNodeId": {
+                "type": "string"
+              },
+              "toPinId": {
+                "type": "string"
+              },
+              "type": {
+                "type": "string",
+                "enum": ["wire", "power", "ground"],
+                "description": "Connection type"
+              }
+            }
+          }
+        }
+      }
+    },
+    "physicalLayout": {
+      "type": "object",
+      "description": "Physical arrangement of components",
+      "required": ["zones", "placements"],
+      "properties": {
+        "zones": {
+          "type": "array",
+          "description": "Physical layout zones",
+          "items": {
+            "type": "object",
+            "required": ["id", "name"],
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "description": {
+                "type": "string"
+              },
+              "layer": {
+                "type": "string",
+                "enum": ["bottom", "middle", "top", "front", "side", "rear"]
+              }
+            }
+          }
+        },
+        "placements": {
+          "type": "array",
+          "description": "Component placements within zones",
+          "items": {
+            "type": "object",
+            "required": ["id", "componentInstanceId", "zoneId"],
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "componentInstanceId": {
+                "type": "string"
+              },
+              "zoneId": {
+                "type": "string"
+              },
+              "position": {
+                "type": "object",
+                "properties": {
+                  "x": { "type": "number" },
+                  "y": { "type": "number" },
+                  "z": { "type": "number" }
+                }
+              },
+              "rotation": {
+                "type": "object",
+                "properties": {
+                  "x": { "type": "number" },
+                  "y": { "type": "number" },
+                  "z": { "type": "number" }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "firmware": {
+      "type": "object",
+      "description": "Firmware and code bindings",
+      "properties": {
+        "bindings": {
+          "type": "array",
+          "description": "Code-to-hardware bindings",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": { "type": "string" },
+              "nodeId": { "type": "string" },
+              "codeFile": { "type": "string" }
+            }
+          }
+        }
+      }
+    },
+    "simulation": {
+      "type": "object",
+      "description": "Simulation configuration",
+      "properties": {
+        "defaultScenario": {
+          "type": "string",
+          "description": "Default simulation scenario ID"
+        },
+        "timeScale": {
+          "type": "number",
+          "description": "Simulation time scaling factor"
+        }
+      }
+    }
+  }
+}

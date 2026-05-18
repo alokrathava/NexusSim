@@ -1,0 +1,32 @@
+{
+  "name": "@nexussim/validator-core",
+  "version": "0.1.0",
+  "description": "NexusSim validation rules and diagnostics engine",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "import": "./dist/index.js",
+      "types": "./dist/index.d.ts"
+    }
+  },
+  "scripts": {
+    "build": "tsc",
+    "typecheck": "tsc --noEmit",
+    "test": "echo 'No tests yet for validator-core'",
+    "lint": "echo 'No linter configured for validator-core'",
+    "format": "prettier --write src/"
+  },
+  "dependencies": {
+    "@nexussim/schema": "workspace:*",
+    "@nexussim/shared": "workspace:*"
+  },
+  "keywords": [
+    "nexussim",
+    "validation",
+    "diagnostics"
+  ],
+  "author": "NexusSim Team",
+  "license": "MIT"
+}

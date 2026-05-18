@@ -1,0 +1,28 @@
+{
+  "name": "@nexussim/plugin-sdk",
+  "version": "0.1.0",
+  "description": "NexusSim Plugin SDK (placeholder)",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "import": "./dist/index.js",
+      "types": "./dist/index.d.ts"
+    }
+  },
+  "scripts": {
+    "build": "tsc",
+    "typecheck": "tsc --noEmit",
+    "test": "echo 'No tests yet for plugin-sdk'",
+    "lint": "echo 'No linter configured for plugin-sdk'",
+    "format": "prettier --write src/"
+  },
+  "keywords": [
+    "nexussim",
+    "plugin",
+    "sdk"
+  ],
+  "author": "NexusSim Team",
+  "license": "MIT"
+}

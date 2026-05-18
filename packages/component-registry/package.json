@@ -1,0 +1,34 @@
+{
+  "name": "@nexussim/component-registry",
+  "version": "0.1.0",
+  "description": "NexusSim hardware component registry",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "import": "./dist/index.js",
+      "types": "./dist/index.d.ts"
+    },
+    "./components": "./components"
+  },
+  "scripts": {
+    "build": "tsc && node scripts/validate-components.mjs",
+    "typecheck": "tsc --noEmit",
+    "test": "node scripts/validate-components.mjs",
+    "validate": "node scripts/validate-components.mjs",
+    "lint": "echo 'No linter configured for component-registry'",
+    "format": "prettier --write src/ components/"
+  },
+  "dependencies": {
+    "@nexussim/schema": "workspace:*"
+  },
+  "keywords": [
+    "nexussim",
+    "components",
+    "hardware",
+    "registry"
+  ],
+  "author": "NexusSim Team",
+  "license": "MIT"
+}

@@ -1,0 +1,60 @@
+{
+  "id": "actuator.servo.sg90",
+  "name": "SG90 Micro Servo",
+  "category": "Actuators/Servo",
+  "description": "Small 9g servo motor for angular positioning (0-180 degrees)",
+  "simulationLevel": "functional",
+  "pins": [
+    {
+      "id": "VCC",
+      "name": "VCC (5V Power)",
+      "type": "power",
+      "voltage": 5.0,
+      "maxCurrent": 0.5
+    },
+    {
+      "id": "GND",
+      "name": "Ground",
+      "type": "ground",
+      "voltage": 0
+    },
+    {
+      "id": "SIGNAL",
+      "name": "Signal (PWM Input)",
+      "type": "pwm",
+      "voltage": 5.0,
+      "tolerance": "5V or 3.3V compatible"
+    }
+  ],
+  "electrical": {
+    "operatingVoltage": 5.0,
+    "maxCurrent": 0.5,
+    "quiescentCurrent": 0.02,
+    "peakCurrent": 0.9,
+    "powerConsumption": 2.5
+  },
+  "physical": {
+    "dimensions": {
+      "length": 22.8,
+      "width": 11.5,
+      "height": 20
+    },
+    "mass": 9,
+    "mounting": "modular"
+  },
+  "thermal": {
+    "operatingTemperature": {
+      "min": 0,
+      "max": 55
+    },
+    "dissipation": 0.3
+  },
+  "visual": {
+    "icon": "servo",
+    "color": "#FF9800"
+  },
+  "validation": {
+    "status": "official",
+    "issues": []
+  }
+}

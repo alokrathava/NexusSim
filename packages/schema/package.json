@@ -1,0 +1,31 @@
+{
+  "name": "@nexussim/schema",
+  "version": "0.1.0",
+  "description": "NexusSim shared data schemas and types",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "import": "./dist/index.js",
+      "types": "./dist/index.d.ts"
+    },
+    "./schemas": "./schemas"
+  },
+  "scripts": {
+    "build": "tsc",
+    "typecheck": "tsc --noEmit",
+    "test": "echo 'No tests yet for schema package'",
+    "lint": "echo 'No linter configured for schema package'",
+    "format": "prettier --write src/"
+  },
+  "keywords": [
+    "nexussim",
+    "schema",
+    "iot",
+    "embedded",
+    "hardware"
+  ],
+  "author": "NexusSim Team",
+  "license": "MIT"
+}

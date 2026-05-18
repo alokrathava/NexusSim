@@ -1,0 +1,126 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://nexussim.dev/schemas/physical-layout",
+  "title": "NexusSim Physical Layout",
+  "description": "Physical arrangement and placement of hardware components",
+  "type": "object",
+  "required": ["zones", "placements"],
+  "properties": {
+    "zones": {
+      "type": "array",
+      "description": "Physical layout zones (areas where components can be placed)",
+      "items": {
+        "type": "object",
+        "required": ["id", "name"],
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Unique zone ID"
+          },
+          "name": {
+            "type": "string",
+            "description": "Zone name"
+          },
+          "description": {
+            "type": "string",
+            "description": "Zone description"
+          },
+          "layer": {
+            "type": "string",
+            "enum": ["bottom", "middle", "top", "front", "side", "rear"],
+            "description": "Physical layer/position"
+          },
+          "bounds": {
+            "type": "object",
+            "description": "Zone boundary (2D for MVP)",
+            "properties": {
+              "x": { "type": "number" },
+              "y": { "type": "number" },
+              "width": { "type": "number" },
+              "height": { "type": "number" }
+            }
+          },
+          "purpose": {
+            "type": "string",
+            "description": "Zone purpose (e.g., 'battery', 'motor-driver', 'sensors')"
+          }
+        }
+      }
+    },
+    "placements": {
+      "type": "array",
+      "description": "Component placements within zones",
+      "items": {
+        "type": "object",
+        "required": ["id", "componentInstanceId", "zoneId"],
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Unique placement ID"
+          },
+          "componentInstanceId": {
+            "type": "string",
+            "description": "Reference to hardware graph node ID"
+          },
+          "zoneId": {
+            "type": "string",
+            "description": "Zone where component is placed"
+          },
+          "position": {
+            "type": "object",
+            "description": "Position within zone",
+            "properties": {
+              "x": { "type": "number" },
+              "y": { "type": "number" },
+              "z": { "type": "number" }
+            }
+          },
+          "rotation": {
+            "type": "object",
+            "description": "Rotation (Euler angles in degrees)",
+            "properties": {
+              "x": { "type": "number" },
+              "y": { "type": "number" },
+              "z": { "type": "number" }
+            }
+          },
+          "scale": {
+            "type": "object",
+            "description": "Scale multiplier",
+            "properties": {
+              "x": { "type": "number", "default": 1 },
+              "y": { "type": "number", "default": 1 },
+              "z": { "type": "number", "default": 1 }
+            }
+          }
+        }
+      }
+    },
+    "constraints": {
+      "type": "array",
+      "description": "Physical layout constraints and rules",
+      "items": {
+        "type": "object",
+        "required": ["id", "type"],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "center_of_gravity",
+              "weight_balance",
+              "thermal_clearance",
+              "cable_routing",
+              "sensor_direction",
+              "sensor_fov",
+              "vibration_isolation"
+            ]
+          },
+          "description": { "type": "string" }
+        }
+      }
+    }
+  }
+}

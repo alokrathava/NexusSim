@@ -1,0 +1,40 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "ESNext",
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "moduleResolution": "bundler",
+    "resolveJsonModule": true,
+    "allowJs": true,
+    "strict": true,
+    "noImplicitAny": true,
+    "strictNullChecks": true,
+    "strictFunctionTypes": true,
+    "strictPropertyInitialization": true,
+    "noImplicitThis": true,
+    "alwaysStrict": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "noImplicitReturns": true,
+    "noFallthroughCasesInSwitch": true,
+    "noUncheckedIndexedAccess": true,
+    "exactOptionalPropertyTypes": false,
+    "esModuleInterop": true,
+    "skipLibCheck": true,
+    "forceConsistentCasingInFileNames": true,
+    "declaration": true,
+    "declarationMap": true,
+    "sourceMap": true,
+    "outDir": "./dist",
+    "rootDir": "./src",
+    "baseUrl": ".",
+    "paths": {
+      "@nexussim/schema": ["packages/schema/src/index.ts"],
+      "@nexussim/shared": ["packages/shared/src/index.ts"],
+      "@nexussim/validator-core": ["packages/validator-core/src/index.ts"],
+      "@nexussim/component-registry": ["packages/component-registry/src/index.ts"],
+      "@nexussim/plugin-sdk": ["packages/plugin-sdk/src/index.ts"]
+    }
+  },
+  "exclude": ["node_modules", "dist", "build", "**/*.test.ts"]
+}

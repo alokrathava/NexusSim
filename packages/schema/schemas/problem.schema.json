@@ -1,0 +1,93 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://nexussim.dev/schemas/problem",
+  "title": "NexusSim Diagnostic Problem",
+  "description": "A diagnostic issue found during validation or simulation",
+  "type": "object",
+  "required": [
+    "id",
+    "severity",
+    "category",
+    "message",
+    "ruleId"
+  ],
+  "properties": {
+    "id": {
+      "type": "string",
+      "description": "Unique problem instance ID"
+    },
+    "severity": {
+      "type": "string",
+      "enum": ["error", "warning", "info", "hint"],
+      "description": "Problem severity level"
+    },
+    "category": {
+      "type": "string",
+      "enum": [
+        "code",
+        "build",
+        "board",
+        "pin",
+        "wiring",
+        "protocol",
+        "power",
+        "battery",
+        "current",
+        "thermal",
+        "cooling",
+        "network",
+        "firmware_binding",
+        "simulation",
+        "physical_layout",
+        "safety",
+        "manufacturing"
+      ],
+      "description": "Problem category"
+    },
+    "message": {
+      "type": "string",
+      "description": "User-facing problem message",
+      "minLength": 10
+    },
+    "reason": {
+      "type": "string",
+      "description": "Why this problem occurred"
+    },
+    "suggestedFix": {
+      "type": "string",
+      "description": "Suggested fix or remediation"
+    },
+    "ruleId": {
+      "type": "string",
+      "description": "ID of the validation rule that triggered this problem"
+    },
+    "affectedNodes": {
+      "type": "array",
+      "description": "Hardware graph node IDs affected",
+      "items": { "type": "string" }
+    },
+    "affectedConnections": {
+      "type": "array",
+      "description": "Connection IDs affected",
+      "items": { "type": "string" }
+    },
+    "affectedFiles": {
+      "type": "array",
+      "description": "File paths affected",
+      "items": { "type": "string" }
+    },
+    "affectedPins": {
+      "type": "array",
+      "description": "Pin IDs affected",
+      "items": { "type": "string" }
+    },
+    "lineNumber": {
+      "type": "integer",
+      "description": "Line number in affected file (if applicable)"
+    },
+    "context": {
+      "type": "object",
+      "description": "Additional context data"
+    }
+  }
+}

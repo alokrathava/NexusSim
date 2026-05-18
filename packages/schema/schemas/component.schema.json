@@ -1,0 +1,177 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://nexussim.dev/schemas/component",
+  "title": "NexusSim Hardware Component Definition",
+  "description": "Hardware component specification (not UI component)",
+  "type": "object",
+  "required": [
+    "id",
+    "name",
+    "category",
+    "simulationLevel",
+    "pins",
+    "electrical",
+    "physical",
+    "validation"
+  ],
+  "properties": {
+    "id": {
+      "type": "string",
+      "description": "Unique component definition ID (category.type.variant)",
+      "pattern": "^[a-z0-9][a-z0-9.-]*$"
+    },
+    "name": {
+      "type": "string",
+      "description": "Human-readable component name",
+      "minLength": 1
+    },
+    "category": {
+      "type": "string",
+      "description": "Component category path (e.g., 'Sensors/Distance/Ultrasonic')"
+    },
+    "description": {
+      "type": "string",
+      "description": "Detailed component description"
+    },
+    "simulationLevel": {
+      "type": "string",
+      "enum": ["functional", "behavioral", "register-accurate", "none"],
+      "description": "Simulation fidelity level"
+    },
+    "pins": {
+      "type": "array",
+      "description": "Pin definitions",
+      "items": {
+        "type": "object",
+        "required": ["id", "name", "type"],
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Pin identifier"
+          },
+          "name": {
+            "type": "string",
+            "description": "Pin name"
+          },
+          "type": {
+            "type": "string",
+            "enum": ["power", "ground", "gpio", "pwm", "uart", "i2c", "spi", "can", "analog"],
+            "description": "Pin type"
+          },
+          "voltage": {
+            "type": "number",
+            "description": "Operating voltage in volts"
+          },
+          "maxCurrent": {
+            "type": "number",
+            "description": "Maximum current in amps"
+          },
+          "tolerance": {
+            "type": "string",
+            "description": "Voltage tolerance (e.g., 3.3V tolerant)"
+          }
+        }
+      }
+    },
+    "electrical": {
+      "type": "object",
+      "description": "Electrical properties",
+      "properties": {
+        "operatingVoltage": {
+          "type": "number",
+          "description": "Operating voltage in volts"
+        },
+        "maxCurrent": {
+          "type": "number",
+          "description": "Maximum current draw in amps"
+        },
+        "quiescentCurrent": {
+          "type": "number",
+          "description": "Idle/quiescent current in amps"
+        },
+        "peakCurrent": {
+          "type": "number",
+          "description": "Peak/startup current in amps"
+        },
+        "powerConsumption": {
+          "type": "number",
+          "description": "Typical power consumption in watts"
+        }
+      }
+    },
+    "physical": {
+      "type": "object",
+      "description": "Physical properties",
+      "properties": {
+        "dimensions": {
+          "type": "object",
+          "properties": {
+            "length": { "type": "number", "description": "Length in mm" },
+            "width": { "type": "number", "description": "Width in mm" },
+            "height": { "type": "number", "description": "Height in mm" }
+          }
+        },
+        "mass": {
+          "type": "number",
+          "description": "Mass in grams"
+        },
+        "mounting": {
+          "type": "string",
+          "description": "Mounting type (e.g., 'through-hole', 'surface-mount', 'modular')"
+        }
+      }
+    },
+    "thermal": {
+      "type": "object",
+      "description": "Thermal properties",
+      "properties": {
+        "operatingTemperature": {
+          "type": "object",
+          "properties": {
+            "min": { "type": "number", "description": "Minimum in °C" },
+            "max": { "type": "number", "description": "Maximum in °C" }
+          }
+        },
+        "thermalResistance": {
+          "type": "number",
+          "description": "Thermal resistance in °C/W"
+        },
+        "dissipation": {
+          "type": "number",
+          "description": "Heat dissipation in watts"
+        }
+      }
+    },
+    "visual": {
+      "type": "object",
+      "description": "Visual representation metadata",
+      "properties": {
+        "icon": {
+          "type": "string",
+          "description": "Icon file path or identifier"
+        },
+        "color": {
+          "type": "string",
+          "description": "Primary color (hex or CSS color)"
+        }
+      }
+    },
+    "validation": {
+      "type": "object",
+      "description": "Validation and status",
+      "required": ["status"],
+      "properties": {
+        "status": {
+          "type": "string",
+          "enum": ["official", "community", "experimental"],
+          "description": "Component approval status"
+        },
+        "issues": {
+          "type": "array",
+          "description": "Known issues or limitations",
+          "items": { "type": "string" }
+        }
+      }
+    }
+  }
+}

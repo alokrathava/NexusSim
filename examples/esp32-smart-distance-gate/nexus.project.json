@@ -1,0 +1,245 @@
+{
+  "schemaVersion": "0.1.0",
+  "project": {
+    "id": "esp32-smart-distance-gate",
+    "name": "ESP32 Smart Distance Gate",
+    "version": "0.1.0",
+    "description": "Servo gate that opens/closes based on ultrasonic distance sensor input",
+    "author": "NexusSim Team",
+    "createdAt": "2026-05-17T00:00:00Z",
+    "modifiedAt": "2026-05-17T00:00:00Z"
+  },
+  "hardwareGraph": {
+    "nodes": [
+      {
+        "id": "esp32_1",
+        "componentId": "board.esp32.devkit",
+        "label": "Main Controller",
+        "config": {}
+      },
+      {
+        "id": "sensor_1",
+        "componentId": "sensor.hcsr04.generic",
+        "label": "Distance Sensor",
+        "config": {}
+      },
+      {
+        "id": "servo_1",
+        "componentId": "actuator.servo.sg90",
+        "label": "Gate Servo",
+        "config": {}
+      },
+      {
+        "id": "led_1",
+        "componentId": "output.led.generic",
+        "label": "Status LED",
+        "config": {}
+      },
+      {
+        "id": "battery_1",
+        "componentId": "power.battery.generic",
+        "label": "7.4V Battery Pack",
+        "config": {}
+      },
+      {
+        "id": "buck_1",
+        "componentId": "power.buckconverter.generic",
+        "label": "5V Buck Converter",
+        "config": {}
+      }
+    ],
+    "connections": [
+      {
+        "id": "wire_1",
+        "fromNodeId": "battery_1",
+        "fromPinId": "POSITIVE",
+        "toNodeId": "buck_1",
+        "toPinId": "VIN_POSITIVE",
+        "type": "power",
+        "label": "Battery to Buck Input"
+      },
+      {
+        "id": "wire_2",
+        "fromNodeId": "battery_1",
+        "fromPinId": "NEGATIVE",
+        "toNodeId": "buck_1",
+        "toPinId": "VIN_NEGATIVE",
+        "type": "ground",
+        "label": "Battery to Buck Ground"
+      },
+      {
+        "id": "wire_3",
+        "fromNodeId": "buck_1",
+        "fromPinId": "VOUT_POSITIVE",
+        "toNodeId": "esp32_1",
+        "toPinId": "3V3",
+        "type": "power",
+        "label": "Buck 5V to ESP32"
+      },
+      {
+        "id": "wire_4",
+        "fromNodeId": "buck_1",
+        "fromPinId": "VOUT_NEGATIVE",
+        "toNodeId": "esp32_1",
+        "toPinId": "GND",
+        "type": "ground",
+        "label": "Buck Ground to ESP32"
+      },
+      {
+        "id": "wire_5",
+        "fromNodeId": "sensor_1",
+        "fromPinId": "TRIG",
+        "toNodeId": "esp32_1",
+        "toPinId": "GPIO5",
+        "type": "wire",
+        "label": "Sensor Trigger"
+      },
+      {
+        "id": "wire_6",
+        "fromNodeId": "sensor_1",
+        "fromPinId": "ECHO",
+        "toNodeId": "esp32_1",
+        "toPinId": "GPIO18",
+        "type": "wire",
+        "label": "Sensor Echo (5V OUTPUT - WARNING)"
+      },
+      {
+        "id": "wire_7",
+        "fromNodeId": "buck_1",
+        "fromPinId": "VOUT_POSITIVE",
+        "toNodeId": "sensor_1",
+        "toPinId": "VCC",
+        "type": "power",
+        "label": "Power to Sensor"
+      },
+      {
+        "id": "wire_8",
+        "fromNodeId": "buck_1",
+        "fromPinId": "VOUT_NEGATIVE",
+        "toNodeId": "sensor_1",
+        "toPinId": "GND",
+        "type": "ground",
+        "label": "Ground to Sensor"
+      },
+      {
+        "id": "wire_9",
+        "fromNodeId": "servo_1",
+        "fromPinId": "SIGNAL",
+        "toNodeId": "esp32_1",
+        "toPinId": "GPIO13",
+        "type": "wire",
+        "label": "Servo Signal (PWM)"
+      },
+      {
+        "id": "wire_10",
+        "fromNodeId": "battery_1",
+        "fromPinId": "POSITIVE",
+        "toNodeId": "servo_1",
+        "toPinId": "VCC",
+        "type": "power",
+        "label": "Battery to Servo (5V)"
+      },
+      {
+        "id": "wire_11",
+        "fromNodeId": "battery_1",
+        "fromPinId": "NEGATIVE",
+        "toNodeId": "servo_1",
+        "toPinId": "GND",
+        "type": "ground",
+        "label": "Ground to Servo"
+      },
+      {
+        "id": "wire_12",
+        "fromNodeId": "led_1",
+        "fromPinId": "ANODE",
+        "toNodeId": "esp32_1",
+        "toPinId": "GPIO0",
+        "type": "wire",
+        "label": "LED Signal"
+      },
+      {
+        "id": "wire_13",
+        "fromNodeId": "led_1",
+        "fromPinId": "CATHODE",
+        "toNodeId": "esp32_1",
+        "toPinId": "GND",
+        "type": "ground",
+        "label": "LED Ground"
+      }
+    ]
+  },
+  "physicalLayout": {
+    "zones": [
+      {
+        "id": "zone_bottom",
+        "name": "Base / Wheels",
+        "layer": "bottom",
+        "purpose": "Foundation and movement"
+      },
+      {
+        "id": "zone_middle",
+        "name": "Electronics / Controller",
+        "layer": "middle",
+        "purpose": "Main control board and power"
+      },
+      {
+        "id": "zone_top",
+        "name": "Servo / Actuation",
+        "layer": "top",
+        "purpose": "Gate servo mechanism"
+      },
+      {
+        "id": "zone_front",
+        "name": "Front Sensors",
+        "layer": "front",
+        "purpose": "Ultrasonic distance sensor"
+      }
+    ],
+    "placements": [
+      {
+        "id": "placement_battery",
+        "componentInstanceId": "battery_1",
+        "zoneId": "zone_bottom",
+        "position": { "x": 0, "y": 0, "z": 0 }
+      },
+      {
+        "id": "placement_buck",
+        "componentInstanceId": "buck_1",
+        "zoneId": "zone_middle",
+        "position": { "x": 0, "y": 10, "z": 0 }
+      },
+      {
+        "id": "placement_esp32",
+        "componentInstanceId": "esp32_1",
+        "zoneId": "zone_middle",
+        "position": { "x": 20, "y": 10, "z": 0 }
+      },
+      {
+        "id": "placement_servo",
+        "componentInstanceId": "servo_1",
+        "zoneId": "zone_top",
+        "position": { "x": 10, "y": 0, "z": 0 }
+      },
+      {
+        "id": "placement_led",
+        "componentInstanceId": "led_1",
+        "zoneId": "zone_middle",
+        "position": { "x": 40, "y": 10, "z": 0 }
+      },
+      {
+        "id": "placement_sensor",
+        "componentInstanceId": "sensor_1",
+        "zoneId": "zone_front",
+        "position": { "x": 0, "y": -20, "z": 0 },
+        "rotation": { "x": 0, "y": 0, "z": 0 }
+      }
+    ]
+  },
+  "firmware": {
+    "bindings": []
+  },
+  "simulation": {
+    "defaultScenario": "default",
+    "timeScale": 1.0
+  }
+}

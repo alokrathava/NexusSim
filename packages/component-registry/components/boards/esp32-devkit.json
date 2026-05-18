@@ -1,0 +1,86 @@
+{
+  "id": "board.esp32.devkit",
+  "name": "ESP32 DevKit",
+  "category": "Boards/Microcontroller/ESP32",
+  "description": "Espressif ESP32 development kit with dual-core CPU, WiFi, BLE, and peripherals",
+  "simulationLevel": "functional",
+  "pins": [
+    {
+      "id": "GPIO0",
+      "name": "GPIO 0",
+      "type": "gpio",
+      "voltage": 3.3,
+      "maxCurrent": 0.04,
+      "tolerance": "3.3V tolerant"
+    },
+    {
+      "id": "GPIO5",
+      "name": "GPIO 5",
+      "type": "gpio",
+      "voltage": 3.3,
+      "maxCurrent": 0.04,
+      "tolerance": "3.3V tolerant"
+    },
+    {
+      "id": "GPIO13",
+      "name": "GPIO 13 (PWM capable)",
+      "type": "pwm",
+      "voltage": 3.3,
+      "maxCurrent": 0.04,
+      "tolerance": "3.3V tolerant"
+    },
+    {
+      "id": "GPIO18",
+      "name": "GPIO 18 (PWM capable)",
+      "type": "pwm",
+      "voltage": 3.3,
+      "maxCurrent": 0.04,
+      "tolerance": "3.3V tolerant"
+    },
+    {
+      "id": "3V3",
+      "name": "3.3V Power",
+      "type": "power",
+      "voltage": 3.3,
+      "maxCurrent": 1.0
+    },
+    {
+      "id": "GND",
+      "name": "Ground",
+      "type": "ground",
+      "voltage": 0
+    }
+  ],
+  "electrical": {
+    "operatingVoltage": 3.3,
+    "maxCurrent": 0.5,
+    "quiescentCurrent": 0.05,
+    "peakCurrent": 1.2,
+    "powerConsumption": 0.08
+  },
+  "physical": {
+    "dimensions": {
+      "length": 49,
+      "width": 26,
+      "height": 13
+    },
+    "mass": 9,
+    "mounting": "modular"
+  },
+  "thermal": {
+    "operatingTemperature": {
+      "min": -40,
+      "max": 85
+    },
+    "thermalResistance": 50,
+    "dissipation": 0.5
+  },
+  "visual": {
+    "icon": "esp32",
+    "color": "#1a1a1a"
+  },
+  "validation": {
+    "status": "official",
+    "issues": []
+  }
+}

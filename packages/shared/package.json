@@ -1,0 +1,28 @@
+{
+  "name": "@nexussim/shared",
+  "version": "0.1.0",
+  "description": "Shared utilities for NexusSim packages",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "import": "./dist/index.js",
+      "types": "./dist/index.d.ts"
+    }
+  },
+  "scripts": {
+    "build": "tsc",
+    "typecheck": "tsc --noEmit",
+    "test": "echo 'No tests yet for shared package'",
+    "lint": "echo 'No linter configured for shared package'",
+    "format": "prettier --write src/"
+  },
+  "keywords": [
+    "nexussim",
+    "shared",
+    "utilities"
+  ],
+  "author": "NexusSim Team",
+  "license": "MIT"
+}

@@ -1,0 +1,341 @@
+{
+  "directed": false,
+  "multigraph": false,
+  "graph": {
+    "hyperedges": [
+      {
+        "id": "core_engines",
+        "label": "Core Engines",
+        "nodes": [
+          "engine_project",
+          "engine_code_intel",
+          "engine_hardware_graph",
+          "engine_electrical",
+          "engine_thermal",
+          "engine_simulation",
+          "engine_diagnostics"
+        ],
+        "relation": "form",
+        "confidence": "EXTRACTED",
+        "confidence_score": 1.0
+      }
+    ]
+  },
+  "nodes": [
+    {
+      "label": "NexusSim",
+      "file_type": "document",
+      "source_file": "CLAUDE.md",
+      "id": "nexussim",
+      "community": 0,
+      "norm_label": "nexussim"
+    },
+    {
+      "label": "Desktop IDE",
+      "file_type": "document",
+      "source_file": "CLAUDE.md",
+      "id": "arch_desktop",
+      "community": 0,
+      "norm_label": "desktop ide"
+    },
+    {
+      "label": "C++ Daemon",
+      "file_type": "document",
+      "source_file": "CLAUDE.md",
+      "id": "arch_daemon",
+      "community": 0,
+      "norm_label": "c++ daemon"
+    },
+    {
+      "label": "Project Engine",
+      "file_type": "document",
+      "source_file": "CLAUDE.md",
+      "id": "engine_project",
+      "community": 3,
+      "norm_label": "project engine"
+    },
+    {
+      "label": "Code Intelligence",
+      "file_type": "document",
+      "source_file": "CLAUDE.md",
+      "id": "engine_code_intel",
+      "community": 5,
+      "norm_label": "code intelligence"
+    },
+    {
+      "label": "Hardware Graph",
+      "file_type": "document",
+      "source_file": "CLAUDE.md",
+      "id": "engine_hardware_graph",
+      "community": 1,
+      "norm_label": "hardware graph"
+    },
+    {
+      "label": "Electrical Engine",
+      "file_type": "document",
+      "source_file": "CLAUDE.md",
+      "id": "engine_electrical",
+      "community": 1,
+      "norm_label": "electrical engine"
+    },
+    {
+      "label": "Thermal Engine",
+      "file_type": "document",
+      "source_file": "CLAUDE.md",
+      "id": "engine_thermal",
+      "community": 1,
+      "norm_label": "thermal engine"
+    },
+    {
+      "label": "Simulation Runtime",
+      "file_type": "document",
+      "source_file": "CLAUDE.md",
+      "id": "engine_simulation",
+      "community": 2,
+      "norm_label": "simulation runtime"
+    },
+    {
+      "label": "Diagnostics Engine",
+      "file_type": "document",
+      "source_file": "CLAUDE.md",
+      "id": "engine_diagnostics",
+      "community": 1,
+      "norm_label": "diagnostics engine"
+    },
+    {
+      "label": "Toolchain Engine",
+      "file_type": "document",
+      "source_file": "CLAUDE.md",
+      "id": "engine_toolchain",
+      "community": 6,
+      "norm_label": "toolchain engine"
+    },
+    {
+      "label": "Physical Layout",
+      "file_type": "document",
+      "source_file": "CLAUDE.md",
+      "id": "engine_physical",
+      "community": 7,
+      "norm_label": "physical layout"
+    },
+    {
+      "label": "Schema Package",
+      "file_type": "document",
+      "source_file": "CLAUDE.md",
+      "id": "pkg_schema",
+      "community": 0,
+      "norm_label": "schema package"
+    },
+    {
+      "label": "Validator Package",
+      "file_type": "document",
+      "source_file": "CLAUDE.md",
+      "id": "pkg_validator",
+      "community": 1,
+      "norm_label": "validator package"
+    },
+    {
+      "label": "Component Registry",
+      "file_type": "document",
+      "source_file": "CLAUDE.md",
+      "id": "pkg_registry",
+      "community": 2,
+      "norm_label": "component registry"
+    },
+    {
+      "label": "Hardware Graph Data",
+      "file_type": "rationale",
+      "source_file": "CLAUDE.md",
+      "id": "hardware_graph",
+      "community": 2,
+      "norm_label": "hardware graph data"
+    },
+    {
+      "label": "Local-First Principle",
+      "file_type": "rationale",
+      "source_file": "CLAUDE.md",
+      "id": "local_first",
+      "community": 0,
+      "norm_label": "local-first principle"
+    },
+    {
+      "label": "nexus.project.json",
+      "file_type": "document",
+      "source_file": "CLAUDE.md",
+      "id": "project_manifest",
+      "community": 3,
+      "norm_label": "nexus.project.json"
+    },
+    {
+      "label": "MVP Scope",
+      "file_type": "document",
+      "source_file": "CLAUDE.md",
+      "id": "mvp_scope",
+      "community": 4,
+      "norm_label": "mvp scope"
+    },
+    {
+      "label": "ESP32 Demo",
+      "file_type": "document",
+      "source_file": "CLAUDE.md",
+      "id": "demo_esp32",
+      "community": 4,
+      "norm_label": "esp32 demo"
+    }
+  ],
+  "links": [
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "_src": "nexussim",
+      "_tgt": "arch_desktop",
+      "source": "nexussim",
+      "target": "arch_desktop"
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "_src": "nexussim",
+      "_tgt": "arch_daemon",
+      "source": "nexussim",
+      "target": "arch_daemon"
+    },
+    {
+      "relation": "rationale_for",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "_src": "local_first",
+      "_tgt": "nexussim",
+      "source": "nexussim",
+      "target": "local_first"
+    },
+    {
+      "relation": "uses",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "_src": "arch_desktop",
+      "_tgt": "pkg_schema",
+      "source": "arch_desktop",
+      "target": "pkg_schema"
+    },
+    {
+      "relation": "owns",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "_src": "arch_daemon",
+      "_tgt": "hardware_graph",
+      "source": "arch_daemon",
+      "target": "hardware_graph"
+    },
+    {
+      "relation": "manages",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "_src": "engine_project",
+      "_tgt": "project_manifest",
+      "source": "engine_project",
+      "target": "project_manifest"
+    },
+    {
+      "relation": "implements",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "_src": "engine_hardware_graph",
+      "_tgt": "hardware_graph",
+      "source": "engine_hardware_graph",
+      "target": "hardware_graph"
+    },
+    {
+      "relation": "analyzes",
+      "confidence": "INFERRED",
+      "confidence_score": 0.85,
+      "_src": "engine_electrical",
+      "_tgt": "engine_hardware_graph",
+      "source": "engine_hardware_graph",
+      "target": "engine_electrical"
+    },
+    {
+      "relation": "analyzes",
+      "confidence": "INFERRED",
+      "confidence_score": 0.85,
+      "_src": "engine_thermal",
+      "_tgt": "engine_hardware_graph",
+      "source": "engine_hardware_graph",
+      "target": "engine_thermal"
+    },
+    {
+      "relation": "collects_from",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "_src": "engine_diagnostics",
+      "_tgt": "engine_electrical",
+      "source": "engine_electrical",
+      "target": "engine_diagnostics"
+    },
+    {
+      "relation": "collects_from",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "_src": "engine_diagnostics",
+      "_tgt": "engine_thermal",
+      "source": "engine_thermal",
+      "target": "engine_diagnostics"
+    },
+    {
+      "relation": "executes",
+      "confidence": "INFERRED",
+      "confidence_score": 0.85,
+      "_src": "engine_simulation",
+      "_tgt": "hardware_graph",
+      "source": "engine_simulation",
+      "target": "hardware_graph"
+    },
+    {
+      "relation": "implements",
+      "confidence": "INFERRED",
+      "confidence_score": 0.85,
+      "_src": "pkg_validator",
+      "_tgt": "engine_diagnostics",
+      "source": "engine_diagnostics",
+      "target": "pkg_validator"
+    },
+    {
+      "relation": "defines_components_for",
+      "confidence": "INFERRED",
+      "confidence_score": 0.85,
+      "_src": "pkg_registry",
+      "_tgt": "hardware_graph",
+      "source": "pkg_registry",
+      "target": "hardware_graph"
+    },
+    {
+      "relation": "targets",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "_src": "mvp_scope",
+      "_tgt": "demo_esp32",
+      "source": "mvp_scope",
+      "target": "demo_esp32"
+    }
+  ],
+  "hyperedges": [
+    {
+      "id": "core_engines",
+      "label": "Core Engines",
+      "nodes": [
+        "engine_project",
+        "engine_code_intel",
+        "engine_hardware_graph",
+        "engine_electrical",
+        "engine_thermal",
+        "engine_simulation",
+        "engine_diagnostics"
+      ],
+      "relation": "form",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0
+    }
+  ]
+}

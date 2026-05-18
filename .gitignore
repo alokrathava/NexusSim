@@ -1,0 +1,66 @@
+# Dependencies
+node_modules/
+dist/
+build/
+target/
+
+# Build artifacts
+*.o
+*.a
+*.so
+*.dylib
+*.dll
+*.lib
+
+# CMake
+CMakeFiles/
+CMakeCache.txt
+cmake_install.cmake
+Makefile
+*.cmake
+
+# Vite
+.vite/
+.vitepress/
+
+# Tauri
+.tauri/
+src-tauri/target/
+
+# IDE
+.vscode/settings.json
+.vscode/launch.json
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+
+# Environment
+.env
+.env.local
+.env.*.local
+
+# Logs
+logs/
+*.log
+npm-debug.log*
+
+# Daemon runtime
+daemon/build/
+daemon/Debug/
+daemon/Release/
+
+# OS files
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# NexusSim runtime
+.nexussim/
+nexus-cache/
+simulation-state/
+
+# Temporary
+*.tmp
+*.temp

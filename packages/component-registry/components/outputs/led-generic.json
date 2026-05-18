@@ -1,0 +1,53 @@
+{
+  "id": "output.led.generic",
+  "name": "Generic LED",
+  "category": "Outputs/LED",
+  "description": "Standard light-emitting diode (3mm or 5mm, red, green, or yellow)",
+  "simulationLevel": "functional",
+  "pins": [
+    {
+      "id": "ANODE",
+      "name": "Anode (+)",
+      "type": "power",
+      "voltage": 3.3,
+      "maxCurrent": 0.02
+    },
+    {
+      "id": "CATHODE",
+      "name": "Cathode (-)",
+      "type": "ground",
+      "voltage": 0
+    }
+  ],
+  "electrical": {
+    "operatingVoltage": 3.3,
+    "maxCurrent": 0.02,
+    "peakCurrent": 0.03,
+    "powerConsumption": 0.066
+  },
+  "physical": {
+    "dimensions": {
+      "length": 5,
+      "width": 5,
+      "height": 8
+    },
+    "mass": 1,
+    "mounting": "through-hole"
+  },
+  "thermal": {
+    "operatingTemperature": {
+      "min": -20,
+      "max": 80
+    }
+  },
+  "visual": {
+    "icon": "led",
+    "color": "#FF0000"
+  },
+  "validation": {
+    "status": "official",
+    "issues": [
+      "Requires current-limiting resistor (typically 220-470Ω for 3.3V)"
+    ]
+  }
+}

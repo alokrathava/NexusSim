@@ -1,0 +1,83 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://nexussim.dev/schemas/hardware-graph",
+  "title": "NexusSim Hardware Graph",
+  "description": "Graph representation of hardware components and their connections",
+  "type": "object",
+  "required": ["nodes", "connections"],
+  "properties": {
+    "nodes": {
+      "type": "array",
+      "description": "Hardware component instances (graph nodes)",
+      "items": {
+        "type": "object",
+        "required": ["id", "componentId"],
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Unique node instance ID"
+          },
+          "componentId": {
+            "type": "string",
+            "description": "Reference to component definition ID"
+          },
+          "label": {
+            "type": "string",
+            "description": "User-provided label for this instance"
+          },
+          "config": {
+            "type": "object",
+            "description": "Instance-specific configuration"
+          },
+          "metadata": {
+            "type": "object",
+            "description": "Additional metadata"
+          }
+        }
+      }
+    },
+    "connections": {
+      "type": "array",
+      "description": "Connections between nodes (graph edges)",
+      "items": {
+        "type": "object",
+        "required": ["id", "fromNodeId", "toNodeId"],
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Unique connection ID"
+          },
+          "fromNodeId": {
+            "type": "string",
+            "description": "Source node ID"
+          },
+          "fromPinId": {
+            "type": "string",
+            "description": "Source pin ID (optional)"
+          },
+          "toNodeId": {
+            "type": "string",
+            "description": "Target node ID"
+          },
+          "toPinId": {
+            "type": "string",
+            "description": "Target pin ID (optional)"
+          },
+          "type": {
+            "type": "string",
+            "enum": ["wire", "power", "ground", "data"],
+            "description": "Connection type"
+          },
+          "label": {
+            "type": "string",
+            "description": "Human-readable label"
+          },
+          "properties": {
+            "type": "object",
+            "description": "Connection properties (e.g., wire gauge, length)"
+          }
+        }
+      }
+    }
+  }
+}
