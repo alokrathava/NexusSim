@@ -1,0 +1,33 @@
+{
+  "name": "@nexussim/project-engine",
+  "version": "0.1.0",
+  "description": "NexusSim Project Engine - Project creation, opening, saving, and validation",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "import": "./dist/index.js",
+      "types": "./dist/index.d.ts"
+    }
+  },
+  "scripts": {
+    "build": "tsc",
+    "typecheck": "tsc --noEmit",
+    "test": "node --test --loader=tsx __tests__/projectEngine.test.ts",
+    "lint": "echo 'No linter configured for project-engine'",
+    "format": "prettier --write src/"
+  },
+  "keywords": [
+    "nexussim",
+    "project",
+    "engine",
+    "iot",
+    "embedded"
+  ],
+  "author": "NexusSim Team",
+  "license": "MIT",
+  "devDependencies": {
+    "typescript": "^5.3.3"
+  }
+}

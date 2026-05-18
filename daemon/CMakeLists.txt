@@ -7,30 +7,112 @@ project(nexussim_daemon
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_EXTENSIONS OFF)
 
-# Main executable
+# -----------------------------------------------------------------------------
+# nlohmann/json  (v3.11.3 single-header, bundled in third_party/)
+#
+# Try a system-installed package first (MSYS2: pacman -S
+# mingw-w64-ucrt-x86_64-nlohmann-json). Fall back to the vendored
+# third_party/nlohmann/json.hpp which is committed to avoid a network
+# dependency at configure time.
+# -----------------------------------------------------------------------------
+find_package(nlohmann_json 3.11 QUIET)
+
+if(NOT nlohmann_json_FOUND)
+  message(STATUS "nlohmann/json not found via find_package — using bundled third_party/nlohmann/json.hpp")
+  add_library(nlohmann_json_bundled INTERFACE)
+  add_library(nlohmann_json::nlohmann_json ALIAS nlohmann_json_bundled)
+  target_include_directories(nlohmann_json_bundled INTERFACE
+    ${CMAKE_CURRENT_SOURCE_DIR}/third_party
+  )
+endif()
+
+# -----------------------------------------------------------------------------
+# nexussim_engine_core
+#
+# Core engine library. Owns the authoritative NexusSim engines:
+# project truth, hardware graph, electrical, physical, thermal, simulation,
+# diagnostics, toolchain, code-to-hardware inference.
+#
+# All engine logic in NexusSim lives here. TypeScript packages must not
+# duplicate this behavior.
+# -----------------------------------------------------------------------------
+add_library(nexussim_engine_core STATIC
+  src/core/EngineStatus.cpp
+  src/core/Diagnostic.cpp
+  src/project/ProjectEngine.cpp
+  src/graph/HardwareGraphEngine.cpp
+  src/electrical/ElectricalPowerEngine.cpp
+  src/physical/PhysicalLayoutEngine.cpp
+  src/thermal/ThermalCoolingEngine.cpp
+  src/simulation/SimulationRuntimeEngine.cpp
+  src/diagnostics/DiagnosticsEngine.cpp
+  src/toolchain/ToolchainEngine.cpp
+  src/inference/CodeHardwareInferenceEngine.cpp
+)
+
+target_include_directories(nexussim_engine_core
+  PUBLIC
+    ${CMAKE_CURRENT_SOURCE_DIR}/include
+)
+
+target_compile_features(nexussim_engine_core PUBLIC cxx_std_20)
+
+target_link_libraries(nexussim_engine_core
+  PRIVATE
+    nlohmann_json::nlohmann_json
+)
+
+# -----------------------------------------------------------------------------
+# nexussim_daemon executable
+# -----------------------------------------------------------------------------
 add_executable(nexussim_daemon
   src/main.cpp
 )
 
-target_include_directories(nexussim_daemon
+target_link_libraries(nexussim_daemon
   PRIVATE
-    ${CMAKE_CURRENT_SOURCE_DIR}/include
+    nexussim_engine_core
 )
 
-# Enable testing
+# -----------------------------------------------------------------------------
+# Tests
+# -----------------------------------------------------------------------------
 enable_testing()
 
-# Smoke test
+# Smoke test: existing daemon version/build sanity
 add_executable(daemon_smoke_test tests/daemon_smoke_test.cpp)
-target_include_directories(daemon_smoke_test
-  PRIVATE
-    ${CMAKE_CURRENT_SOURCE_DIR}/include
-)
+target_link_libraries(daemon_smoke_test PRIVATE nexussim_engine_core)
 add_test(NAME DaemonSmokeTest COMMAND daemon_smoke_test)
 
+# Core types test: Diagnostic, EngineStatus, Result, Error
+add_executable(core_types_tests tests/core_types_tests.cpp)
+target_link_libraries(core_types_tests PRIVATE nexussim_engine_core)
+add_test(NAME CoreTypesTests COMMAND core_types_tests)
+
+# Engine structure test: all engine stubs construct and return valid status
+add_executable(engine_structure_tests tests/engine_structure_tests.cpp)
+target_link_libraries(engine_structure_tests PRIVATE nexussim_engine_core)
+add_test(NAME EngineStructureTests COMMAND engine_structure_tests)
+
+# Engine API tests: exercise the data-model and validation rule surface added
+# by Diagnostics, HardwareGraph, PhysicalLayout, ElectricalPower, Project.
+add_executable(engine_api_tests tests/engine_api_tests.cpp)
+target_link_libraries(engine_api_tests PRIVATE nexussim_engine_core)
+add_test(NAME EngineApiTests COMMAND engine_api_tests)
+
+# ProjectEngine filesystem tests: full create/open/validate/save lifecycle
+# against real temp-directory I/O.
+add_executable(project_engine_fs_tests tests/project_engine_fs_tests.cpp)
+target_link_libraries(project_engine_fs_tests PRIVATE nexussim_engine_core)
+add_test(NAME ProjectEngineFsTests COMMAND project_engine_fs_tests)
+
+# -----------------------------------------------------------------------------
 # Build summary
+# -----------------------------------------------------------------------------
 message(STATUS "NexusSim Daemon")
 message(STATUS "  Version: ${PROJECT_VERSION}")
 message(STATUS "  C++ Standard: ${CMAKE_CXX_STANDARD}")
 message(STATUS "  Build type: ${CMAKE_BUILD_TYPE}")
+message(STATUS "  Engine core library: nexussim_engine_core")

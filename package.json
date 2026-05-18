@@ -19,7 +19,9 @@
     "validate:schemas": "echo 'Schema validation placeholder - schemas validated at package build time'",
     "validate:components": "node packages/component-registry/scripts/validate-components.mjs",
     "build:daemon": "cd daemon && cmake -B build && cmake --build build",
-    "test:daemon": "cd daemon && cmake --test-dir build --output-on-failure"
+    "test:daemon": "cd daemon && cmake --test-dir build --output-on-failure",
+    "build:project-engine": "npm run -w packages/project-engine build",
+    "test:project-engine": "npm run -w packages/project-engine test"
   },
   "devDependencies": {
     "typescript": "^5.3.3"

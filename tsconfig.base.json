@@ -31,6 +31,7 @@
     "paths": {
       "@nexussim/schema": ["packages/schema/src/index.ts"],
       "@nexussim/shared": ["packages/shared/src/index.ts"],
+      "@nexussim/project-engine": ["packages/project-engine/src/index.ts"],
       "@nexussim/validator-core": ["packages/validator-core/src/index.ts"],
       "@nexussim/component-registry": ["packages/component-registry/src/index.ts"],
       "@nexussim/plugin-sdk": ["packages/plugin-sdk/src/index.ts"]

@@ -219,6 +219,20 @@
           "description": "Simulation time scaling factor"
         }
       }
+    },
+    "metadata": {
+      "type": "object",
+      "description": "Project metadata",
+      "properties": {
+        "generator": {
+          "type": "string",
+          "description": "Tool that generated the project"
+        },
+        "generatorVersion": {
+          "type": "string",
+          "description": "Version of the generator"
+        }
+      }
     }
   }
 }
