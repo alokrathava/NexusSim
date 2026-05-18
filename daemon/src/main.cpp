@@ -20,6 +20,7 @@
 #include <nexussim/toolchain/ToolchainEngine.hpp>
 #include <nexussim/firmware/FirmwareEngine.hpp>
 #include <nexussim/network/NetworkEngine.hpp>
+#include <nexussim/plugin/PluginEngine.hpp>
 
 namespace {
 
@@ -76,6 +77,11 @@ void printHelp() {
       << "  validate-network  <project-path>                      Validate network topology\n"
       << "  network-topology  <project-path>                      Show networks and nodes\n"
       << "  network-path      <project-path> <from-id> <to-id>   Resolve path between nodes\n"
+      << "\n"
+      << "Plugin engine commands:\n"
+      << "  list-plugins      <project-path>       List enabled plugins for a project\n"
+      << "  discover-plugins  <plugin-directory>   Discover plugins in a directory\n"
+      << "  validate-plugins  <project-path>       Validate enabled plugin manifests\n"
       << "\n"
       << "If --registry is omitted, the built-in registry is searched relative to the\n"
       << "working directory: registry/components/builtin-components.json\n";
@@ -137,6 +143,7 @@ void printEngines() {
   nexussim::registry::ComponentRegistryEngine  registryEngine;
   nexussim::firmware::FirmwareEngine           firmwareEngine;
   nexussim::network::NetworkEngine             networkEngine;
+  nexussim::plugin::PluginEngine               pluginEngine;
 
   const nexussim::core::EngineStatus statuses[] = {
       projectEngine.status(),          graphEngine.status(),
@@ -146,7 +153,7 @@ void printEngines() {
       simulationEngine.status(),       diagnosticsEngine.status(),
       toolchainEngine.status(),        inferenceEngine.status(),
       registryEngine.status(),         firmwareEngine.status(),
-      networkEngine.status(),
+      networkEngine.status(),          pluginEngine.status(),
   };
   constexpr std::size_t total = std::size(statuses);
 
@@ -1029,6 +1036,116 @@ int cmdNetworkPath(const std::string& projectPath,
     }
 }
 
+// ── Plugin engine commands ────────────────────────────────────────────────────
+
+int cmdListPlugins(const std::string& projectPath) {
+    nexussim::plugin::PluginEngine engine;
+    const auto lr = engine.loadProject(projectPath);
+    if (!lr.success) {
+        std::cerr << "Error [" << lr.errorCode << "]: " << lr.errorMessage << "\n";
+        return 1;
+    }
+    for (const auto& d : lr.diagnostics) {
+        std::cerr << "  ["
+                  << nexussim::plugin::pluginDiagSeverityToString(d.severity)
+                  << "] " << d.code << ": " << d.message << "\n";
+    }
+
+    const auto enabled = engine.listEnabledPlugins();
+    if (enabled.empty()) {
+        std::cout << "No plugins configured for: " << projectPath << "\n";
+        return 0;
+    }
+    const auto discovered = engine.listDiscoveredPlugins();
+
+    std::cout << "Plugins (" << enabled.size() << "):\n";
+    for (const auto& ep : enabled) {
+        std::cout << "  " << ep.pluginId
+                  << "  enabled=" << (ep.enabled ? "yes" : "no")
+                  << "  path=" << ep.localPath << "\n";
+        for (const auto& m : discovered) {
+            if (m.pluginId == ep.pluginId) {
+                std::cout << "    displayName=" << m.displayName
+                          << "  version=" << m.version
+                          << "  publisher=" << m.publisher << "\n";
+                if (!m.contributes.components.empty()) {
+                    std::cout << "    components: "
+                              << m.contributes.components.size() << " file(s)\n";
+                }
+                break;
+            }
+        }
+    }
+    return 0;
+}
+
+int cmdDiscoverPlugins(const std::string& pluginDir) {
+    nexussim::plugin::PluginEngine engine;
+    const auto dr = engine.discoverPlugins(pluginDir);
+    if (!dr.success) {
+        std::cerr << "Error [" << dr.errorCode << "]: " << dr.errorMessage << "\n";
+        return 1;
+    }
+    if (dr.discovered.empty()) {
+        std::cout << "No plugins found in: " << pluginDir << "\n";
+    } else {
+        std::cout << "Discovered plugins (" << dr.discovered.size() << "):\n";
+        for (const auto& m : dr.discovered) {
+            std::cout << "  " << m.pluginId
+                      << "  version=" << m.version
+                      << "  displayName=" << m.displayName << "\n";
+            if (!m.compatibility.minVersion.empty()) {
+                std::cout << "    compat: "
+                          << m.compatibility.minVersion << " – "
+                          << m.compatibility.maxVersion << "\n";
+            }
+            if (!m.contributes.components.empty()) {
+                std::cout << "    components: "
+                          << m.contributes.components.size() << " file(s)\n";
+            }
+        }
+    }
+    for (const auto& d : dr.diagnostics) {
+        std::cerr << "  ["
+                  << nexussim::plugin::pluginDiagSeverityToString(d.severity)
+                  << "] " << d.code << ": " << d.message << "\n";
+    }
+    return dr.diagnostics.empty() ? 0 : 1;
+}
+
+int cmdValidatePlugins(const std::string& projectPath) {
+    nexussim::plugin::PluginEngine engine;
+    const auto lr = engine.loadProject(projectPath);
+    if (!lr.success) {
+        std::cerr << "Error [" << lr.errorCode << "]: " << lr.errorMessage << "\n";
+        return 1;
+    }
+
+    const auto vr = engine.validateEnabledPlugins();
+    if (vr.diagnostics.empty()) {
+        std::cout << "No plugin issues found: " << projectPath << "\n";
+        return 0;
+    }
+
+    bool hasErrors = false;
+    std::cout << "Plugin diagnostics (" << vr.diagnostics.size() << "):\n";
+    for (const auto& d : vr.diagnostics) {
+        if (d.severity == nexussim::plugin::PluginDiagnosticSeverity::Error) {
+            hasErrors = true;
+        }
+        std::cout << "  ["
+                  << nexussim::plugin::pluginDiagSeverityToString(d.severity)
+                  << "] " << d.code << ": " << d.message << "\n";
+        if (!d.reason.empty()) {
+            std::cout << "    Reason: " << d.reason << "\n";
+        }
+        if (!d.suggestedFix.empty()) {
+            std::cout << "    Fix:    " << d.suggestedFix << "\n";
+        }
+    }
+    return hasErrors ? 1 : 0;
+}
+
 } // namespace
 
 int main(int argc, char* argv[]) {
@@ -1224,6 +1341,27 @@ int main(int argc, char* argv[]) {
         return 1;
       }
       return cmdNetworkPath(argv[2], argv[3], argv[4]);
+    }
+    if (arg == "list-plugins") {
+      if (argc < 3) {
+        std::cerr << "Usage: nexussim_daemon list-plugins <project-path>\n";
+        return 1;
+      }
+      return cmdListPlugins(argv[2]);
+    }
+    if (arg == "discover-plugins") {
+      if (argc < 3) {
+        std::cerr << "Usage: nexussim_daemon discover-plugins <plugin-directory>\n";
+        return 1;
+      }
+      return cmdDiscoverPlugins(argv[2]);
+    }
+    if (arg == "validate-plugins") {
+      if (argc < 3) {
+        std::cerr << "Usage: nexussim_daemon validate-plugins <project-path>\n";
+        return 1;
+      }
+      return cmdValidatePlugins(argv[2]);
     }
 
     std::cerr << "Unknown option or command: " << arg << "\n";

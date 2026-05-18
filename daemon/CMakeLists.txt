@@ -62,6 +62,7 @@ add_library(nexussim_engine_core STATIC
   src/registry/ComponentRegistryEngine.cpp
   src/firmware/FirmwareEngine.cpp
   src/network/NetworkEngine.cpp
+  src/plugin/PluginEngine.cpp
 )
 
 target_include_directories(nexussim_engine_core
@@ -156,6 +157,12 @@ add_test(NAME SimulationRuntimeTests COMMAND simulation_runtime_tests)
 add_executable(network_engine_tests tests/network_engine_tests.cpp)
 target_link_libraries(network_engine_tests PRIVATE nexussim_engine_core)
 add_test(NAME NetworkEngineTests COMMAND network_engine_tests)
+
+# PluginEngine tests: load/save, discovery, manifest validation, version compat,
+# path traversal blocking, contribution collection, and disabled-plugin isolation.
+add_executable(plugin_engine_tests tests/plugin_engine_tests.cpp)
+target_link_libraries(plugin_engine_tests PRIVATE nexussim_engine_core)
+add_test(NAME PluginEngineTests COMMAND plugin_engine_tests)
 
 # -----------------------------------------------------------------------------
 # Build summary
