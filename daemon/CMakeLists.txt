@@ -54,6 +54,7 @@ add_library(nexussim_engine_core STATIC
   src/power/PowerEngine.cpp
   src/physical/PhysicalLayoutEngine.cpp
   src/thermal/ThermalCoolingEngine.cpp
+  src/simulation/SimulationRuntime.cpp
   src/simulation/SimulationRuntimeEngine.cpp
   src/diagnostics/DiagnosticsEngine.cpp
   src/toolchain/ToolchainEngine.cpp
@@ -142,6 +143,12 @@ add_test(NAME DiagnosticsEngineTests COMMAND diagnostics_engine_tests)
 add_executable(firmware_engine_tests tests/firmware_engine_tests.cpp)
 target_link_libraries(firmware_engine_tests PRIVATE nexussim_engine_core)
 add_test(NAME FirmwareEngineTests COMMAND firmware_engine_tests)
+
+# SimulationRuntime tests: load, state machine, clock, GPIO propagation,
+# virtual component state, sensor injection, unsupported-model diagnostics.
+add_executable(simulation_runtime_tests tests/simulation_runtime_tests.cpp)
+target_link_libraries(simulation_runtime_tests PRIVATE nexussim_engine_core)
+add_test(NAME SimulationRuntimeTests COMMAND simulation_runtime_tests)
 
 # -----------------------------------------------------------------------------
 # Build summary

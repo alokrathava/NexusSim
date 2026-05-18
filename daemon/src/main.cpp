@@ -14,6 +14,7 @@
 #include <nexussim/physical/PhysicalLayoutEngine.hpp>
 #include <nexussim/project/ProjectEngine.hpp>
 #include <nexussim/registry/ComponentRegistryEngine.hpp>
+#include <nexussim/simulation/SimulationRuntime.hpp>
 #include <nexussim/simulation/SimulationRuntimeEngine.hpp>
 #include <nexussim/thermal/ThermalCoolingEngine.hpp>
 #include <nexussim/toolchain/ToolchainEngine.hpp>
@@ -64,6 +65,11 @@ void printHelp() {
       << "  detect-firmware  <project-path>               Scan firmware/ for projects\n"
       << "  firmware-targets <project-path>               List firmware targets from runtime.json\n"
       << "  build-firmware   <project-path> <target-id>   Build a firmware target\n"
+      << "\n"
+      << "Simulation runtime commands:\n"
+      << "  runtime-start    <project-path>               Load, start, and snapshot runtime\n"
+      << "  runtime-snapshot <project-path>               Load and snapshot runtime (NotStarted)\n"
+      << "  runtime-tick     <project-path> <ms>          Load, start, tick for <ms>ms, snapshot\n"
       << "\n"
       << "If --registry is omitted, the built-in registry is searched relative to the\n"
       << "working directory: registry/components/builtin-components.json\n";
@@ -793,6 +799,123 @@ int cmdBuildFirmware(const std::string& projectPath, const std::string& targetId
   return 0;
 }
 
+// ── Simulation runtime commands ───────────────────────────────────────────────
+
+void printRuntimeSnapshot(const nexussim::simulation::RuntimeStateSnapshot& snap) {
+    std::cout << "Runtime state:  " << nexussim::simulation::runtimeStateToString(snap.state) << "\n"
+              << "Current tick:   " << snap.currentTick << "\n"
+              << "Elapsed ms:     " << snap.elapsedMs   << "\n"
+              << "Components (" << snap.components.size() << "):\n";
+    for (const auto& c : snap.components) {
+        std::cout << "  " << c.instanceId
+                  << "  model=" << nexussim::simulation::simulationModelToString(c.simulationModel)
+                  << "  supported=" << (c.supported ? "yes" : "no") << "\n";
+        if (c.led.has_value()) {
+            std::cout << "    led.on=" << (c.led->on ? "true" : "false")
+                      << "  brightness=" << c.led->brightness << "\n";
+        }
+        if (c.button.has_value()) {
+            std::cout << "    button.pressed=" << (c.button->pressed ? "true" : "false") << "\n";
+        }
+        if (c.servo.has_value()) {
+            std::cout << "    servo.targetAngleDeg=" << c.servo->targetAngleDeg << "\n";
+        }
+        if (c.dcMotor.has_value()) {
+            std::cout << "    dcmotor.running=" << (c.dcMotor->running ? "true" : "false")
+                      << "  speed=" << c.dcMotor->speed << "\n";
+        }
+        if (c.ultrasonic.has_value()) {
+            std::cout << "    ultrasonic.distanceCm=" << c.ultrasonic->distanceCm << "\n";
+        }
+    }
+    if (!snap.diagnostics.empty()) {
+        std::cout << "Diagnostics (" << snap.diagnostics.size() << "):\n";
+        for (const auto& d : snap.diagnostics) {
+            std::cout << "  ["
+                      << nexussim::simulation::runtimeDiagSeverityToString(d.severity)
+                      << "] " << d.code << ": " << d.message << "\n";
+            if (!d.suggestedFix.empty()) {
+                std::cout << "    Fix: " << d.suggestedFix << "\n";
+            }
+        }
+    }
+    if (!snap.recentEvents.empty()) {
+        std::cout << "Recent events (" << snap.recentEvents.size() << "):\n";
+        for (const auto& e : snap.recentEvents) {
+            std::cout << "  [tick=" << e.tick << "] " << e.detail << "\n";
+        }
+    }
+}
+
+int cmdRuntimeStart(const std::string& projectPath) {
+    nexussim::simulation::SimulationRuntime rt;
+    const auto lr = rt.loadProject(projectPath);
+    if (!lr.success) {
+        std::cerr << "Error [" << lr.errorCode << "]: " << lr.errorMessage << "\n";
+        return 1;
+    }
+    for (const auto& d : lr.diagnostics) {
+        const bool isErr = (d.severity == nexussim::simulation::RuntimeDiagnosticSeverity::Error);
+        (isErr ? std::cerr : std::cout)
+            << "  [" << nexussim::simulation::runtimeDiagSeverityToString(d.severity)
+            << "] " << d.code << ": " << d.message << "\n";
+    }
+    const auto sr = rt.start();
+    if (!sr.success) {
+        std::cerr << "Error [" << sr.errorCode << "]: " << sr.errorMessage << "\n";
+        return 1;
+    }
+    std::cout << "Runtime started: " << projectPath << "\n";
+    printRuntimeSnapshot(rt.snapshot());
+    return 0;
+}
+
+int cmdRuntimeSnapshot(const std::string& projectPath) {
+    nexussim::simulation::SimulationRuntime rt;
+    const auto lr = rt.loadProject(projectPath);
+    if (!lr.success) {
+        std::cerr << "Error [" << lr.errorCode << "]: " << lr.errorMessage << "\n";
+        return 1;
+    }
+    std::cout << "Runtime snapshot: " << projectPath << "\n";
+    printRuntimeSnapshot(rt.snapshot());
+    return 0;
+}
+
+int cmdRuntimeTick(const std::string& projectPath, const std::string& msStr) {
+    int ms = 0;
+    try {
+        ms = std::stoi(msStr);
+    } catch (...) {
+        std::cerr << "Error: <ms> must be a positive integer, got: " << msStr << "\n";
+        return 1;
+    }
+    if (ms <= 0) {
+        std::cerr << "Error: <ms> must be positive.\n";
+        return 1;
+    }
+
+    nexussim::simulation::SimulationRuntime rt;
+    const auto lr = rt.loadProject(projectPath);
+    if (!lr.success) {
+        std::cerr << "Error [" << lr.errorCode << "]: " << lr.errorMessage << "\n";
+        return 1;
+    }
+    if (const auto sr = rt.start(); !sr.success) {
+        std::cerr << "Error [" << sr.errorCode << "]: " << sr.errorMessage << "\n";
+        return 1;
+    }
+    const auto tr = rt.tickFor(std::chrono::milliseconds(ms));
+    if (!tr.success) {
+        std::cerr << "Error [" << tr.errorCode << "]: " << tr.errorMessage << "\n";
+        return 1;
+    }
+    std::cout << "Runtime ticked " << tr.ticksAdvanced << " tick(s) over " << ms << " ms: "
+              << projectPath << "\n";
+    printRuntimeSnapshot(rt.snapshot());
+    return 0;
+}
+
 } // namespace
 
 int main(int argc, char* argv[]) {
@@ -946,6 +1069,27 @@ int main(int argc, char* argv[]) {
         return 1;
       }
       return cmdBuildFirmware(argv[2], argv[3]);
+    }
+    if (arg == "runtime-start") {
+      if (argc < 3) {
+        std::cerr << "Usage: nexussim_daemon runtime-start <project-path>\n";
+        return 1;
+      }
+      return cmdRuntimeStart(argv[2]);
+    }
+    if (arg == "runtime-snapshot") {
+      if (argc < 3) {
+        std::cerr << "Usage: nexussim_daemon runtime-snapshot <project-path>\n";
+        return 1;
+      }
+      return cmdRuntimeSnapshot(argv[2]);
+    }
+    if (arg == "runtime-tick") {
+      if (argc < 4) {
+        std::cerr << "Usage: nexussim_daemon runtime-tick <project-path> <ms>\n";
+        return 1;
+      }
+      return cmdRuntimeTick(argv[2], argv[3]);
     }
 
     std::cerr << "Unknown option or command: " << arg << "\n";
