@@ -19,6 +19,7 @@
 #include <nexussim/thermal/ThermalCoolingEngine.hpp>
 #include <nexussim/toolchain/ToolchainEngine.hpp>
 #include <nexussim/firmware/FirmwareEngine.hpp>
+#include <nexussim/network/NetworkEngine.hpp>
 
 namespace {
 
@@ -70,6 +71,11 @@ void printHelp() {
       << "  runtime-start    <project-path>               Load, start, and snapshot runtime\n"
       << "  runtime-snapshot <project-path>               Load and snapshot runtime (NotStarted)\n"
       << "  runtime-tick     <project-path> <ms>          Load, start, tick for <ms>ms, snapshot\n"
+      << "\n"
+      << "Network engine commands:\n"
+      << "  validate-network  <project-path>                      Validate network topology\n"
+      << "  network-topology  <project-path>                      Show networks and nodes\n"
+      << "  network-path      <project-path> <from-id> <to-id>   Resolve path between nodes\n"
       << "\n"
       << "If --registry is omitted, the built-in registry is searched relative to the\n"
       << "working directory: registry/components/builtin-components.json\n";
@@ -130,6 +136,7 @@ void printEngines() {
   nexussim::inference::CodeHardwareInferenceEngine inferenceEngine;
   nexussim::registry::ComponentRegistryEngine  registryEngine;
   nexussim::firmware::FirmwareEngine           firmwareEngine;
+  nexussim::network::NetworkEngine             networkEngine;
 
   const nexussim::core::EngineStatus statuses[] = {
       projectEngine.status(),          graphEngine.status(),
@@ -139,6 +146,7 @@ void printEngines() {
       simulationEngine.status(),       diagnosticsEngine.status(),
       toolchainEngine.status(),        inferenceEngine.status(),
       registryEngine.status(),         firmwareEngine.status(),
+      networkEngine.status(),
   };
   constexpr std::size_t total = std::size(statuses);
 
@@ -916,6 +924,111 @@ int cmdRuntimeTick(const std::string& projectPath, const std::string& msStr) {
     return 0;
 }
 
+// ── Network engine commands ───────────────────────────────────────────────────
+
+int cmdValidateNetwork(const std::string& projectPath) {
+    nexussim::network::NetworkEngine engine;
+    const auto lr = engine.loadProject(projectPath);
+    if (!lr.success) {
+        std::cerr << "Error [" << lr.errorCode << "]: " << lr.errorMessage << "\n";
+        return 1;
+    }
+    for (const auto& d : lr.diagnostics) {
+        std::cerr << "  ["
+                  << nexussim::network::networkDiagSeverityToString(d.severity)
+                  << "] " << d.code << ": " << d.message << "\n";
+    }
+
+    const auto vr = engine.validate();
+    if (vr.diagnostics.empty()) {
+        std::cout << "No network issues found: " << projectPath << "\n";
+        return 0;
+    }
+
+    bool hasErrors = false;
+    std::cout << "Network diagnostics (" << vr.diagnostics.size() << "):\n";
+    for (const auto& d : vr.diagnostics) {
+        if (d.severity == nexussim::network::NetworkDiagnosticSeverity::Error) {
+            hasErrors = true;
+        }
+        std::cout << "  [" << nexussim::network::networkDiagSeverityToString(d.severity)
+                  << "] " << d.code << ": " << d.message << "\n";
+        if (!d.reason.empty()) {
+            std::cout << "    Reason: " << d.reason << "\n";
+        }
+        if (!d.suggestedFix.empty()) {
+            std::cout << "    Fix:    " << d.suggestedFix << "\n";
+        }
+    }
+    return hasErrors ? 1 : 0;
+}
+
+int cmdNetworkTopology(const std::string& projectPath) {
+    nexussim::network::NetworkEngine engine;
+    const auto lr = engine.loadProject(projectPath);
+    if (!lr.success) {
+        std::cerr << "Error [" << lr.errorCode << "]: " << lr.errorMessage << "\n";
+        return 1;
+    }
+
+    const auto networks = engine.listNetworks();
+    std::cout << "Networks (" << networks.size() << "):\n";
+    for (const auto& n : networks) {
+        std::cout << "  " << n.networkId
+                  << "  type=" << nexussim::network::networkInterfaceTypeToString(n.type)
+                  << "  cidr=" << n.cidr
+                  << "  gateway=" << n.gateway << "\n";
+    }
+
+    const auto nodes = engine.listNodes();
+    std::cout << "Nodes (" << nodes.size() << "):\n";
+    for (const auto& nd : nodes) {
+        std::cout << "  " << nd.instanceId
+                  << "  role=" << nexussim::network::networkNodeRoleToString(nd.role)
+                  << "  interfaces=" << nd.interfaces.size() << "\n";
+        for (const auto& iface : nd.interfaces) {
+            std::cout << "    " << iface.name
+                      << "  network=" << iface.networkId
+                      << "  ip=" << iface.ip << "\n";
+        }
+    }
+    return 0;
+}
+
+int cmdNetworkPath(const std::string& projectPath,
+                   const std::string& fromId,
+                   const std::string& toId) {
+    nexussim::network::NetworkEngine engine;
+    const auto lr = engine.loadProject(projectPath);
+    if (!lr.success) {
+        std::cerr << "Error [" << lr.errorCode << "]: " << lr.errorMessage << "\n";
+        return 1;
+    }
+
+    const auto pr = engine.resolvePath(fromId, toId);
+    if (!pr.success) {
+        std::cerr << "Error [" << pr.errorCode << "]: " << pr.errorMessage << "\n";
+        return 1;
+    }
+
+    if (pr.path.reachable) {
+        std::cout << "Path: " << fromId << " → " << toId << "\n"
+                  << "  Reachable:         yes\n"
+                  << "  Hops:              " << pr.path.hops.size() << "\n"
+                  << "  Estimated latency: " << pr.path.estimatedLatencyMs << " ms\n"
+                  << "  Route:";
+        for (const auto& hop : pr.path.hops) {
+            std::cout << " " << hop;
+        }
+        std::cout << "\n";
+        return 0;
+    } else {
+        std::cout << "Path: " << fromId << " → " << toId << "\n"
+                  << "  Reachable: no\n";
+        return 1;
+    }
+}
+
 } // namespace
 
 int main(int argc, char* argv[]) {
@@ -1090,6 +1203,27 @@ int main(int argc, char* argv[]) {
         return 1;
       }
       return cmdRuntimeTick(argv[2], argv[3]);
+    }
+    if (arg == "validate-network") {
+      if (argc < 3) {
+        std::cerr << "Usage: nexussim_daemon validate-network <project-path>\n";
+        return 1;
+      }
+      return cmdValidateNetwork(argv[2]);
+    }
+    if (arg == "network-topology") {
+      if (argc < 3) {
+        std::cerr << "Usage: nexussim_daemon network-topology <project-path>\n";
+        return 1;
+      }
+      return cmdNetworkTopology(argv[2]);
+    }
+    if (arg == "network-path") {
+      if (argc < 5) {
+        std::cerr << "Usage: nexussim_daemon network-path <project-path> <from-id> <to-id>\n";
+        return 1;
+      }
+      return cmdNetworkPath(argv[2], argv[3], argv[4]);
     }
 
     std::cerr << "Unknown option or command: " << arg << "\n";

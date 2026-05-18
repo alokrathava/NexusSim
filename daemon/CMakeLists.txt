@@ -61,6 +61,7 @@ add_library(nexussim_engine_core STATIC
   src/inference/CodeHardwareInferenceEngine.cpp
   src/registry/ComponentRegistryEngine.cpp
   src/firmware/FirmwareEngine.cpp
+  src/network/NetworkEngine.cpp
 )
 
 target_include_directories(nexussim_engine_core
@@ -149,6 +150,12 @@ add_test(NAME FirmwareEngineTests COMMAND firmware_engine_tests)
 add_executable(simulation_runtime_tests tests/simulation_runtime_tests.cpp)
 target_link_libraries(simulation_runtime_tests PRIVATE nexussim_engine_core)
 add_test(NAME SimulationRuntimeTests COMMAND simulation_runtime_tests)
+
+# NetworkEngine tests: load/save, topology mutation, all validation rules,
+# BFS path resolution, and invalid-JSON resilience.
+add_executable(network_engine_tests tests/network_engine_tests.cpp)
+target_link_libraries(network_engine_tests PRIVATE nexussim_engine_core)
+add_test(NAME NetworkEngineTests COMMAND network_engine_tests)
 
 # -----------------------------------------------------------------------------
 # Build summary
