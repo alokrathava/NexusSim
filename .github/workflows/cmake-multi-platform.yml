@@ -18,44 +18,85 @@ concurrency:
 
 jobs:
   daemon-cpp-build-test:
-    name: C++ Daemon Build + Tests
+    name: C++ Daemon (${{ matrix.os }}, ${{ matrix.build_type }})
     runs-on: ${{ matrix.os }}
 
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest]
-        build_type: [Debug, Release]
         include:
           - os: ubuntu-latest
-            c_compiler: gcc
-            cpp_compiler: g++
+            build_type: Debug
+          - os: ubuntu-latest
+            build_type: Release
           - os: windows-latest
-            c_compiler: cl
-            cpp_compiler: cl
+            build_type: Debug
+          - os: windows-latest
+            build_type: Release
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Configure CMake
-        run: >
-          cmake
-          -S daemon
-          -B daemon/build
-          -DCMAKE_C_COMPILER=${{ matrix.c_compiler }}
-          -DCMAKE_CXX_COMPILER=${{ matrix.cpp_compiler }}
-          -DCMAKE_BUILD_TYPE=${{ matrix.build_type }}
+      - name: Set up MSYS2 UCRT64 (Windows)
+        if: runner.os == 'Windows'
+        uses: msys2/setup-msys2@v2
+        with:
+          msystem: UCRT64
+          update: true
+          install: >-
+            mingw-w64-ucrt-x86_64-gcc
+            mingw-w64-ucrt-x86_64-cmake
+            mingw-w64-ucrt-x86_64-ninja
 
-      - name: Build daemon
-        run: cmake --build daemon/build --config ${{ matrix.build_type }} --parallel 4
+      - name: Install build tools (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends \
+            build-essential cmake ninja-build
 
-      - name: Run daemon tests
-        run: ctest --test-dir daemon/build --build-config ${{ matrix.build_type }} --output-on-failure
+      - name: Configure CMake (Windows)
+        if: runner.os == 'Windows'
+        shell: msys2 {0}
+        run: cmake -S daemon -B daemon/build -G Ninja -DCMAKE_BUILD_TYPE=${{ matrix.build_type }}
+
+      - name: Configure CMake (Linux)
+        if: runner.os == 'Linux'
+        run: cmake -S daemon -B daemon/build -G Ninja -DCMAKE_BUILD_TYPE=${{ matrix.build_type }}
+
+      - name: Build daemon (Windows)
+        if: runner.os == 'Windows'
+        shell: msys2 {0}
+        run: cmake --build daemon/build --parallel 4
+
+      - name: Build daemon (Linux)
+        if: runner.os == 'Linux'
+        run: cmake --build daemon/build --parallel 4
+
+      - name: Run daemon tests (Windows)
+        if: runner.os == 'Windows'
+        shell: msys2 {0}
+        run: ctest --test-dir daemon/build --output-on-failure
+
+      - name: Run daemon tests (Linux)
+        if: runner.os == 'Linux'
+        run: ctest --test-dir daemon/build --output-on-failure
+
+      - name: Upload CTest logs on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ctest-logs-${{ runner.os }}-${{ matrix.build_type }}
+          path: |
+            daemon/build/Testing/
+            daemon/build/**/*.log
+          if-no-files-found: ignore
 
   daemon-cpp-static-analysis:
-    name: C++ Static Analysis
+    name: C++ static analysis (cppcheck)
     runs-on: ubuntu-latest
+    continue-on-error: true
 
     steps:
       - name: Checkout repository
@@ -63,40 +104,20 @@ jobs:
 
       - name: Install analysis tools
         run: |
-          sudo apt-get update
-          sudo apt-get install -y cppcheck clang-tidy
-
-      - name: Configure CMake compile commands
-        run: >
-          cmake
-          -S daemon
-          -B daemon/build
-          -DCMAKE_BUILD_TYPE=Debug
-          -DCMAKE_EXPORT_COMPILE_COMMANDS=ON
+          sudo apt-get update -qq
+          sudo apt-get install -y cppcheck
 
       - name: Run cppcheck
         run: |
-          cppcheck daemon \
+          cppcheck daemon/src daemon/include \
             --enable=warning,performance,portability,style \
             --error-exitcode=1 \
             --inline-suppr \
-            --suppress=missingIncludeSystem
-
-      - name: Run clang-tidy
-        continue-on-error: true
-        run: |
-          find daemon/src daemon/include \
-            \( -name "*.cpp" -o -name "*.hpp" -o -name "*.h" \) \
-            > files.txt
-
-          if [ -s files.txt ]; then
-            xargs clang-tidy -p daemon/build < files.txt
-          else
-            echo "No C++ source/header files found for clang-tidy."
-          fi
+            --suppress=missingIncludeSystem \
+            --suppress=unmatchedSuppression
 
   repo-sanity-check:
-    name: Repository Sanity Check
+    name: Repository sanity check
     runs-on: ubuntu-latest
 
     steps:

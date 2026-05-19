@@ -37,6 +37,10 @@ void printHelp() {
       << "  --health                          Show daemon health (JSON)\n"
       << "  --engines                         Show all engine statuses (JSON)\n"
       << "  --version                         Show version\n"
+      << "  --json                            Emit machine-readable JSON output\n"
+      << "                                    (supported by: validate-project,\n"
+      << "                                     validate-electrical,\n"
+      << "                                     diagnostics-summary)\n"
       << "  --help, -h                        Show this help message\n"
       << "\n"
       << "Project commands:\n"
@@ -118,6 +122,14 @@ void printVersion() {
             << nexussim::BUILD_TIME << "\n";
 }
 
+// Check whether --json flag is present in argv.
+bool hasJsonFlag(int argc, char* argv[]) {
+  for (int i = 1; i < argc; ++i) {
+    if (std::string(argv[i]) == "--json") return true;
+  }
+  return false;
+}
+
 std::string jsonEscape(const std::string& s) {
   std::string out;
   out.reserve(s.size());
@@ -132,6 +144,28 @@ std::string jsonEscape(const std::string& s) {
     }
   }
   return out;
+}
+
+// Emit a standard JSON envelope on stdout.
+//   success    — overall command result
+//   command    — the CLI command name
+//   dataJson   — pre-serialized JSON for "data" (pass "{}" when empty)
+//   errors     — list of {code, message} pairs
+void printJsonResult(bool success,
+                     const std::string& command,
+                     const std::string& dataJson,
+                     const std::vector<std::pair<std::string,std::string>>& errors = {}) {
+  std::cout << "{\n"
+            << "  \"success\": " << (success ? "true" : "false") << ",\n"
+            << "  \"command\": \"" << jsonEscape(command) << "\",\n"
+            << "  \"data\": " << dataJson << ",\n"
+            << "  \"errors\": [";
+  for (std::size_t i = 0; i < errors.size(); ++i) {
+    std::cout << "\n    {\"code\":\"" << jsonEscape(errors[i].first)
+              << "\",\"message\":\"" << jsonEscape(errors[i].second) << "\"}";
+    if (i + 1 < errors.size()) std::cout << ",";
+  }
+  std::cout << (errors.empty() ? "" : "\n  ") << "]\n}\n";
 }
 
 void printEngineEntry(const nexussim::core::EngineStatus& s, bool isLast) {
@@ -229,9 +263,32 @@ int cmdOpenProject(const std::string& projectPath) {
   return 1;
 }
 
-int cmdValidateProject(const std::string& projectPath) {
+int cmdValidateProject(const std::string& projectPath, bool jsonMode) {
   nexussim::project::ProjectEngine engine;
   const auto result = engine.validateProject(projectPath);
+
+  if (jsonMode) {
+    std::string errArray = "[";
+    for (std::size_t i = 0; i < result.errors.size(); ++i) {
+      errArray += "\"" + jsonEscape(result.errors[i]) + "\"";
+      if (i + 1 < result.errors.size()) errArray += ",";
+    }
+    errArray += "]";
+    std::string warnArray = "[";
+    for (std::size_t i = 0; i < result.warnings.size(); ++i) {
+      warnArray += "\"" + jsonEscape(result.warnings[i]) + "\"";
+      if (i + 1 < result.warnings.size()) warnArray += ",";
+    }
+    warnArray += "]";
+    const std::string data = "{\"valid\":" + std::string(result.valid ? "true" : "false") +
+                             ",\"projectPath\":\"" + jsonEscape(projectPath) + "\"" +
+                             ",\"errors\":" + errArray +
+                             ",\"warnings\":" + warnArray + "}";
+    std::vector<std::pair<std::string,std::string>> errs;
+    if (!result.valid) errs.push_back({"PROJECT_INVALID", "Project validation failed."});
+    printJsonResult(result.valid, "validate-project", data, errs);
+    return result.valid ? 0 : 1;
+  }
 
   if (result.valid) {
     std::cout << "Project is valid: " << projectPath << "\n";
@@ -453,28 +510,57 @@ const char* electricalSeverityLabel(
 }
 
 int cmdValidateElectrical(const std::string& projectPath,
-                          const std::string& registryPath) {
+                          const std::string& registryPath,
+                          bool jsonMode) {
   auto registry = loadRegistry(registryPath);
 
   nexussim::electrical::ElectricalEngine engine(&registry);
   const auto lr = engine.loadProject(projectPath);
   if (!lr.success) {
-    std::cerr << "Error [" << lr.errorCode << "]: " << lr.errorMessage << "\n";
+    if (jsonMode) {
+      printJsonResult(false, "validate-electrical", "null",
+                      {{lr.errorCode, lr.errorMessage}});
+    } else {
+      std::cerr << "Error [" << lr.errorCode << "]: " << lr.errorMessage << "\n";
+    }
     return 1;
   }
 
   const auto vr = engine.validate();
+  bool hasErrors = false;
+  for (const auto& d : vr.diagnostics) {
+    if (d.severity == nexussim::electrical::ElectricalDiagnosticSeverity::Error) {
+      hasErrors = true;
+    }
+  }
+
+  if (jsonMode) {
+    std::string diagArray = "[";
+    for (std::size_t i = 0; i < vr.diagnostics.size(); ++i) {
+      const auto& d = vr.diagnostics[i];
+      diagArray += "{\"severity\":\"" + std::string(electricalSeverityLabel(d.severity)) + "\""
+                   ",\"code\":\"" + jsonEscape(d.code) + "\""
+                   ",\"message\":\"" + jsonEscape(d.message) + "\"}";
+      if (i + 1 < vr.diagnostics.size()) diagArray += ",";
+    }
+    diagArray += "]";
+    const std::string data =
+        "{\"valid\":" + std::string(!hasErrors ? "true" : "false") +
+        ",\"diagnostics\":" + diagArray + "}";
+    printJsonResult(!hasErrors, "validate-electrical", data,
+                    hasErrors ? std::vector<std::pair<std::string,std::string>>{
+                        {"ELECTRICAL_ERRORS", "Electrical validation produced errors."}} :
+                        std::vector<std::pair<std::string,std::string>>{});
+    return hasErrors ? 1 : 0;
+  }
+
   if (vr.diagnostics.empty()) {
     std::cout << "No electrical issues found: " << projectPath << "\n";
     return 0;
   }
 
-  bool hasErrors = false;
   std::cout << "Electrical diagnostics (" << vr.diagnostics.size() << "):\n";
   for (const auto& d : vr.diagnostics) {
-    if (d.severity == nexussim::electrical::ElectricalDiagnosticSeverity::Error) {
-      hasErrors = true;
-    }
     std::cout << "  [" << electricalSeverityLabel(d.severity) << "] "
               << d.code << ": " << d.message << "\n";
     if (d.instanceId.has_value()) {
@@ -666,14 +752,31 @@ int cmdDiagnostics(const std::string& projectPath) {
   return hasErrors ? 1 : 0;
 }
 
-int cmdDiagnosticsSummary(const std::string& projectPath) {
+int cmdDiagnosticsSummary(const std::string& projectPath, bool jsonMode) {
   nexussim::diagnostics::DiagnosticsEngine engine;
   const auto lr = engine.loadProject(projectPath);
   if (!lr.success) {
-    std::cerr << "Error [" << lr.errorCode << "]: " << lr.errorMessage << "\n";
+    if (jsonMode) {
+      printJsonResult(false, "diagnostics-summary", "null",
+                      {{lr.errorCode, lr.errorMessage}});
+    } else {
+      std::cerr << "Error [" << lr.errorCode << "]: " << lr.errorMessage << "\n";
+    }
     return 1;
   }
   const auto s = engine.summarize();
+  if (jsonMode) {
+    const std::string data =
+        "{\"total\":"    + std::to_string(s.total)    +
+        ",\"fatal\":"    + std::to_string(s.fatal)    +
+        ",\"errors\":"   + std::to_string(s.errors)   +
+        ",\"warnings\":" + std::to_string(s.warnings) +
+        ",\"infos\":"    + std::to_string(s.infos)    +
+        ",\"hints\":"    + std::to_string(s.hints)    +
+        ",\"hasBlockers\":" + (s.hasBlockers ? "true" : "false") + "}";
+    printJsonResult(true, "diagnostics-summary", data);
+    return 0;
+  }
   std::cout << "Diagnostics summary: " << projectPath << "\n"
             << "  Total:    " << s.total    << "\n"
             << "  Fatal:    " << s.fatal    << "\n"
@@ -1298,6 +1401,8 @@ int cmdExportDiagnostics(const std::string& projectPath,
 } // namespace
 
 int main(int argc, char* argv[]) {
+  const bool jsonMode = hasJsonFlag(argc, argv);
+
   if (argc > 1) {
     const std::string arg = argv[1];
 
@@ -1333,10 +1438,10 @@ int main(int argc, char* argv[]) {
     }
     if (arg == "validate-project") {
       if (argc < 3) {
-        std::cerr << "Usage: nexussim_daemon validate-project <project-path>\n";
+        std::cerr << "Usage: nexussim_daemon validate-project <project-path> [--json]\n";
         return 1;
       }
-      return cmdValidateProject(argv[2]);
+      return cmdValidateProject(argv[2], jsonMode);
     }
     if (arg == "list-components") {
       const std::string reg = parseFlag(argc, argv, "--registry");
@@ -1363,11 +1468,11 @@ int main(int argc, char* argv[]) {
     }
     if (arg == "validate-electrical") {
       if (argc < 3) {
-        std::cerr << "Usage: nexussim_daemon validate-electrical <project-path> [--registry <path>]\n";
+        std::cerr << "Usage: nexussim_daemon validate-electrical <project-path> [--registry <path>] [--json]\n";
         return 1;
       }
       const std::string reg = parseFlag(argc, argv, "--registry");
-      return cmdValidateElectrical(argv[2], reg);
+      return cmdValidateElectrical(argv[2], reg, jsonMode);
     }
     if (arg == "list-electrical-components") {
       if (argc < 3) {
@@ -1416,10 +1521,10 @@ int main(int argc, char* argv[]) {
     }
     if (arg == "diagnostics-summary") {
       if (argc < 3) {
-        std::cerr << "Usage: nexussim_daemon diagnostics-summary <project-path>\n";
+        std::cerr << "Usage: nexussim_daemon diagnostics-summary <project-path> [--json]\n";
         return 1;
       }
-      return cmdDiagnosticsSummary(argv[2]);
+      return cmdDiagnosticsSummary(argv[2], jsonMode);
     }
     if (arg == "clear-diagnostics") {
       if (argc < 3) {

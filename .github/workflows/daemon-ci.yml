@@ -1,0 +1,204 @@
+name: NexusSim Daemon CI
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+    branches: ["**"]
+
+permissions:
+  contents: read
+  pull-requests: read
+
+concurrency:
+  group: nexussim-daemon-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # ── C++ Daemon Build + Tests ─────────────────────────────────────────────────
+  daemon-build-test:
+    name: Daemon (${{ matrix.os }}, ${{ matrix.build_type }})
+    runs-on: ${{ matrix.os }}
+
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            build_type: Release
+          - os: windows-latest
+            build_type: Debug
+          - os: ubuntu-latest
+            build_type: Release
+          - os: ubuntu-latest
+            build_type: Debug
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      # ── Windows: install MSYS2 UCRT64 GCC toolchain ──────────────────────────
+      - name: Set up MSYS2 (Windows)
+        if: runner.os == 'Windows'
+        uses: msys2/setup-msys2@v2
+        with:
+          msystem: UCRT64
+          update: true
+          install: >-
+            mingw-w64-ucrt-x86_64-gcc
+            mingw-w64-ucrt-x86_64-cmake
+            mingw-w64-ucrt-x86_64-ninja
+
+      # ── Linux: install GCC + CMake + Ninja ───────────────────────────────────
+      - name: Install build tools (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends \
+            build-essential cmake ninja-build
+
+      # ── Configure ────────────────────────────────────────────────────────────
+      - name: Configure CMake (Windows)
+        if: runner.os == 'Windows'
+        shell: msys2 {0}
+        run: |
+          cmake \
+            -S daemon \
+            -B daemon/build \
+            -G Ninja \
+            -DCMAKE_BUILD_TYPE=${{ matrix.build_type }}
+
+      - name: Configure CMake (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          cmake \
+            -S daemon \
+            -B daemon/build \
+            -G Ninja \
+            -DCMAKE_BUILD_TYPE=${{ matrix.build_type }}
+
+      # ── Build ─────────────────────────────────────────────────────────────────
+      - name: Build daemon (Windows)
+        if: runner.os == 'Windows'
+        shell: msys2 {0}
+        run: cmake --build daemon/build --parallel 4
+
+      - name: Build daemon (Linux)
+        if: runner.os == 'Linux'
+        run: cmake --build daemon/build --parallel 4
+
+      # ── Test ──────────────────────────────────────────────────────────────────
+      - name: Run unit tests (Windows)
+        if: runner.os == 'Windows'
+        shell: msys2 {0}
+        run: ctest --test-dir daemon/build --output-on-failure
+
+      - name: Run unit tests (Linux)
+        if: runner.os == 'Linux'
+        run: ctest --test-dir daemon/build --output-on-failure
+
+      # ── E2E filter smoke ──────────────────────────────────────────────────────
+      - name: Run E2E tests only (Windows)
+        if: runner.os == 'Windows'
+        shell: msys2 {0}
+        run: ctest --test-dir daemon/build --output-on-failure -L E2E
+
+      - name: Run E2E tests only (Linux)
+        if: runner.os == 'Linux'
+        run: ctest --test-dir daemon/build --output-on-failure -L E2E
+
+      # ── Upload logs on failure ────────────────────────────────────────────────
+      - name: Upload CTest logs on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ctest-logs-${{ runner.os }}-${{ matrix.build_type }}
+          path: |
+            daemon/build/Testing/
+            daemon/build/**/*.log
+          if-no-files-found: ignore
+
+  # ── Daemon health check ──────────────────────────────────────────────────────
+  daemon-health-check:
+    name: Daemon health check (Ubuntu Release)
+    runs-on: ubuntu-latest
+    needs: daemon-build-test
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install build tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends \
+            build-essential cmake ninja-build
+
+      - name: Build daemon (Release)
+        run: |
+          cmake -S daemon -B daemon/build -G Ninja -DCMAKE_BUILD_TYPE=Release
+          cmake --build daemon/build --parallel 4
+
+      - name: Test --health
+        run: ./daemon/build/nexussim_daemon --health
+
+      - name: Test --version
+        run: ./daemon/build/nexussim_daemon --version
+
+      - name: Test --engines
+        run: ./daemon/build/nexussim_daemon --engines
+
+  # ── Static analysis ──────────────────────────────────────────────────────────
+  daemon-static-analysis:
+    name: Static analysis (cppcheck)
+    runs-on: ubuntu-latest
+    continue-on-error: true
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install cppcheck
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends cppcheck
+
+      - name: Run cppcheck
+        run: |
+          cppcheck daemon/src daemon/include \
+            --enable=warning,performance,portability \
+            --error-exitcode=1 \
+            --inline-suppr \
+            --suppress=missingIncludeSystem \
+            --suppress=unmatchedSuppression \
+            2>&1 | tee cppcheck-report.txt
+
+      - name: Upload cppcheck report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cppcheck-report
+          path: cppcheck-report.txt
+          if-no-files-found: ignore
+
+  # ── Repo sanity checks ───────────────────────────────────────────────────────
+  repo-sanity:
+    name: Repository sanity checks
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Reject committed build artifacts
+        run: |
+          if git ls-files | grep -E "(^daemon/build/|/build/|\.exe$|\.dll$|\.so$|\.dylib$|\.o$|\.obj$)"; then
+            echo "Build artifacts should not be committed to source control."
+            exit 1
+          fi
+
+      - name: Warn about debug markers (non-blocking)
+        continue-on-error: true
+        run: |
+          echo "Scanning for TODO/FIXME/HACK markers in daemon/..."
+          grep -RInE "TODO|FIXME|HACK|TEMPORARY" daemon/src daemon/include || true

@@ -180,6 +180,14 @@ add_executable(importexport_engine_tests tests/importexport_engine_tests.cpp)
 target_link_libraries(importexport_engine_tests PRIVATE nexussim_engine_core)
 add_test(NAME ImportExportEngineTests COMMAND importexport_engine_tests)
 
+# E2E engine stack tests: full smart-robot lifecycle across all 12 engines,
+# export/import round-trip, MCP bridge, invalid-project safety, and path-traversal
+# security boundary checks.
+add_executable(e2e_engine_stack_tests tests/e2e/e2e_engine_stack_tests.cpp)
+target_link_libraries(e2e_engine_stack_tests PRIVATE nexussim_engine_core)
+add_test(NAME E2E_EngineStackTests COMMAND e2e_engine_stack_tests)
+set_tests_properties(E2E_EngineStackTests PROPERTIES LABELS "E2E")
+
 # -----------------------------------------------------------------------------
 # Build summary
 # -----------------------------------------------------------------------------
