@@ -23,6 +23,8 @@
 #include <nexussim/plugin/PluginEngine.hpp>
 #include <nexussim/mcp/McpServerEngine.hpp>
 #include <nexussim/mcp/McpTypes.hpp>
+#include <nexussim/importexport/ImportExportEngine.hpp>
+#include <nexussim/importexport/ImportExportTypes.hpp>
 
 namespace {
 
@@ -91,6 +93,11 @@ void printHelp() {
       << "  mcp-call            <project-path> <tool-name> <json>     Call an MCP tool\n"
       << "  mcp-read-resource   <project-path> <uri>                  Read an MCP resource\n"
       << "\n"
+      << "Import/export commands:\n"
+      << "  export-project      <project-path> <archive-path>         Export project to .nxs archive\n"
+      << "  import-project      <archive-path> <target-parent-dir>    Import .nxs archive into directory\n"
+      << "  export-diagnostics  <project-path> <output.json>          Export diagnostics as JSON\n"
+      << "\n"
       << "If --registry is omitted, the built-in registry is searched relative to the\n"
       << "working directory: registry/components/builtin-components.json\n";
 }
@@ -153,6 +160,7 @@ void printEngines() {
   nexussim::network::NetworkEngine             networkEngine;
   nexussim::plugin::PluginEngine               pluginEngine;
   nexussim::mcp::McpServerEngine               mcpEngine;
+  nexussim::importexport::ImportExportEngine   importExportEngine;
 
   const nexussim::core::EngineStatus statuses[] = {
       projectEngine.status(),          graphEngine.status(),
@@ -163,7 +171,7 @@ void printEngines() {
       toolchainEngine.status(),        inferenceEngine.status(),
       registryEngine.status(),         firmwareEngine.status(),
       networkEngine.status(),          pluginEngine.status(),
-      mcpEngine.status(),
+      mcpEngine.status(),              importExportEngine.status(),
   };
   constexpr std::size_t total = std::size(statuses);
 
@@ -1230,6 +1238,63 @@ int cmdMcpReadResource(const std::string& projectPath, const std::string& uri) {
     return 0;
 }
 
+// ── Import/export commands ────────────────────────────────────────────────────
+
+int cmdExportProject(const std::string& projectPath, const std::string& archivePath) {
+    nexussim::importexport::ImportExportEngine engine;
+    nexussim::importexport::ExportProjectRequest req;
+    req.sourceProjectPath = projectPath;
+    req.targetPath        = archivePath;
+
+    const auto result = engine.exportProjectArchive(req);
+    if (!result.success) {
+        std::cerr << "Error [" << result.errorCode << "]: " << result.errorMessage << "\n";
+        return 1;
+    }
+    std::cout << "Project exported: " << result.outputPath.string() << "\n"
+              << "  Files copied: " << result.filesCopied << "\n";
+    for (const auto& w : result.warnings) {
+        std::cerr << "  [warn] " << w << "\n";
+    }
+    return 0;
+}
+
+int cmdImportProject(const std::string& archivePath,
+                     const std::string& targetParentDir) {
+    nexussim::importexport::ImportExportEngine engine;
+    nexussim::importexport::ImportProjectRequest req;
+    req.archivePath     = archivePath;
+    req.targetParentDir = targetParentDir;
+
+    const auto result = engine.importProjectArchive(req);
+    if (!result.success) {
+        std::cerr << "Error [" << result.errorCode << "]: " << result.errorMessage << "\n";
+        return 1;
+    }
+    std::cout << "Project imported: " << result.importedProjectPath.string() << "\n"
+              << "  Files copied: " << result.filesCopied << "\n";
+    for (const auto& w : result.warnings) {
+        std::cerr << "  [warn] " << w << "\n";
+    }
+    return 0;
+}
+
+int cmdExportDiagnostics(const std::string& projectPath,
+                          const std::string& outputJsonPath) {
+    nexussim::importexport::ImportExportEngine engine;
+    nexussim::importexport::ExportDiagnosticsRequest req;
+    req.sourceProjectPath = projectPath;
+    req.targetJsonPath    = outputJsonPath;
+
+    const auto result = engine.exportDiagnosticsJson(req);
+    if (!result.success) {
+        std::cerr << "Error [" << result.errorCode << "]: " << result.errorMessage << "\n";
+        return 1;
+    }
+    std::cout << "Diagnostics exported: " << result.outputPath.string() << "\n";
+    return 0;
+}
+
 } // namespace
 
 int main(int argc, char* argv[]) {
@@ -1474,6 +1539,27 @@ int main(int argc, char* argv[]) {
         return 1;
       }
       return cmdMcpReadResource(argv[2], argv[3]);
+    }
+    if (arg == "export-project") {
+      if (argc < 4) {
+        std::cerr << "Usage: nexussim_daemon export-project <project-path> <archive-path>\n";
+        return 1;
+      }
+      return cmdExportProject(argv[2], argv[3]);
+    }
+    if (arg == "import-project") {
+      if (argc < 4) {
+        std::cerr << "Usage: nexussim_daemon import-project <archive-path> <target-parent-dir>\n";
+        return 1;
+      }
+      return cmdImportProject(argv[2], argv[3]);
+    }
+    if (arg == "export-diagnostics") {
+      if (argc < 4) {
+        std::cerr << "Usage: nexussim_daemon export-diagnostics <project-path> <output.json>\n";
+        return 1;
+      }
+      return cmdExportDiagnostics(argv[2], argv[3]);
     }
 
     std::cerr << "Unknown option or command: " << arg << "\n";

@@ -64,6 +64,7 @@ add_library(nexussim_engine_core STATIC
   src/network/NetworkEngine.cpp
   src/plugin/PluginEngine.cpp
   src/mcp/McpServerEngine.cpp
+  src/importexport/ImportExportEngine.cpp
 )
 
 target_include_directories(nexussim_engine_core
@@ -171,6 +172,13 @@ add_test(NAME PluginEngineTests COMMAND plugin_engine_tests)
 add_executable(mcp_server_engine_tests tests/mcp_server_engine_tests.cpp)
 target_link_libraries(mcp_server_engine_tests PRIVATE nexussim_engine_core)
 add_test(NAME McpServerEngineTests COMMAND mcp_server_engine_tests)
+
+# ImportExportEngine tests: export valid project, import valid project, reject
+# invalid project export, reject overwrite without flag, exclude cache/logs,
+# reject non-archive import, preserve metadata, export diagnostics/components JSON.
+add_executable(importexport_engine_tests tests/importexport_engine_tests.cpp)
+target_link_libraries(importexport_engine_tests PRIVATE nexussim_engine_core)
+add_test(NAME ImportExportEngineTests COMMAND importexport_engine_tests)
 
 # -----------------------------------------------------------------------------
 # Build summary
