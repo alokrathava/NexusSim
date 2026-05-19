@@ -21,6 +21,8 @@
 #include <nexussim/firmware/FirmwareEngine.hpp>
 #include <nexussim/network/NetworkEngine.hpp>
 #include <nexussim/plugin/PluginEngine.hpp>
+#include <nexussim/mcp/McpServerEngine.hpp>
+#include <nexussim/mcp/McpTypes.hpp>
 
 namespace {
 
@@ -83,6 +85,12 @@ void printHelp() {
       << "  discover-plugins  <plugin-directory>   Discover plugins in a directory\n"
       << "  validate-plugins  <project-path>       Validate enabled plugin manifests\n"
       << "\n"
+      << "MCP engine commands:\n"
+      << "  mcp-list-tools      <project-path>                        List available MCP tools\n"
+      << "  mcp-list-resources  <project-path>                        List available MCP resources\n"
+      << "  mcp-call            <project-path> <tool-name> <json>     Call an MCP tool\n"
+      << "  mcp-read-resource   <project-path> <uri>                  Read an MCP resource\n"
+      << "\n"
       << "If --registry is omitted, the built-in registry is searched relative to the\n"
       << "working directory: registry/components/builtin-components.json\n";
 }
@@ -144,6 +152,7 @@ void printEngines() {
   nexussim::firmware::FirmwareEngine           firmwareEngine;
   nexussim::network::NetworkEngine             networkEngine;
   nexussim::plugin::PluginEngine               pluginEngine;
+  nexussim::mcp::McpServerEngine               mcpEngine;
 
   const nexussim::core::EngineStatus statuses[] = {
       projectEngine.status(),          graphEngine.status(),
@@ -154,6 +163,7 @@ void printEngines() {
       toolchainEngine.status(),        inferenceEngine.status(),
       registryEngine.status(),         firmwareEngine.status(),
       networkEngine.status(),          pluginEngine.status(),
+      mcpEngine.status(),
   };
   constexpr std::size_t total = std::size(statuses);
 
@@ -1146,6 +1156,80 @@ int cmdValidatePlugins(const std::string& projectPath) {
     return hasErrors ? 1 : 0;
 }
 
+// ── MCP engine commands ───────────────────────────────────────────────────────
+
+int cmdMcpListTools(const std::string& projectPath) {
+    nexussim::mcp::McpServerEngine engine;
+    const auto lr = engine.loadProject(projectPath);
+    if (!lr.success) {
+        std::cerr << "Error [" << lr.errorCode << "]: " << lr.errorMessage << "\n";
+        return 1;
+    }
+    const auto tools = engine.listTools();
+    std::cout << "MCP tools (" << tools.size() << ") for: " << projectPath << "\n";
+    for (const auto& t : tools) {
+        std::cout << "  " << t.name << "\n"
+                  << "    " << t.description << "\n";
+    }
+    return 0;
+}
+
+int cmdMcpListResources(const std::string& projectPath) {
+    nexussim::mcp::McpServerEngine engine;
+    const auto lr = engine.loadProject(projectPath);
+    if (!lr.success) {
+        std::cerr << "Error [" << lr.errorCode << "]: " << lr.errorMessage << "\n";
+        return 1;
+    }
+    const auto resources = engine.listResources();
+    std::cout << "MCP resources (" << resources.size() << ") for: " << projectPath << "\n";
+    for (const auto& r : resources) {
+        std::cout << "  " << r.uri << "\n"
+                  << "    " << r.description << "\n";
+    }
+    return 0;
+}
+
+int cmdMcpCall(const std::string& projectPath,
+               const std::string& toolName,
+               const std::string& inputJson) {
+    nexussim::mcp::McpServerEngine engine;
+    const auto lr = engine.loadProject(projectPath);
+    if (!lr.success) {
+        std::cerr << "Error [" << lr.errorCode << "]: " << lr.errorMessage << "\n";
+        return 1;
+    }
+
+    nexussim::mcp::McpToolCall call;
+    call.name      = toolName;
+    call.inputJson = inputJson;
+
+    const auto result = engine.callTool(call);
+    if (!result.success) {
+        std::cerr << "Error [" << result.errorCode << "]: " << result.errorMessage << "\n";
+        return 1;
+    }
+    std::cout << result.content << "\n";
+    return 0;
+}
+
+int cmdMcpReadResource(const std::string& projectPath, const std::string& uri) {
+    nexussim::mcp::McpServerEngine engine;
+    const auto lr = engine.loadProject(projectPath);
+    if (!lr.success) {
+        std::cerr << "Error [" << lr.errorCode << "]: " << lr.errorMessage << "\n";
+        return 1;
+    }
+
+    const auto result = engine.readResource({uri});
+    if (!result.success) {
+        std::cerr << "Error [" << result.errorCode << "]: " << result.errorMessage << "\n";
+        return 1;
+    }
+    std::cout << result.content << "\n";
+    return 0;
+}
+
 } // namespace
 
 int main(int argc, char* argv[]) {
@@ -1362,6 +1446,34 @@ int main(int argc, char* argv[]) {
         return 1;
       }
       return cmdValidatePlugins(argv[2]);
+    }
+    if (arg == "mcp-list-tools") {
+      if (argc < 3) {
+        std::cerr << "Usage: nexussim_daemon mcp-list-tools <project-path>\n";
+        return 1;
+      }
+      return cmdMcpListTools(argv[2]);
+    }
+    if (arg == "mcp-list-resources") {
+      if (argc < 3) {
+        std::cerr << "Usage: nexussim_daemon mcp-list-resources <project-path>\n";
+        return 1;
+      }
+      return cmdMcpListResources(argv[2]);
+    }
+    if (arg == "mcp-call") {
+      if (argc < 5) {
+        std::cerr << "Usage: nexussim_daemon mcp-call <project-path> <tool-name> <json>\n";
+        return 1;
+      }
+      return cmdMcpCall(argv[2], argv[3], argv[4]);
+    }
+    if (arg == "mcp-read-resource") {
+      if (argc < 4) {
+        std::cerr << "Usage: nexussim_daemon mcp-read-resource <project-path> <uri>\n";
+        return 1;
+      }
+      return cmdMcpReadResource(argv[2], argv[3]);
     }
 
     std::cerr << "Unknown option or command: " << arg << "\n";

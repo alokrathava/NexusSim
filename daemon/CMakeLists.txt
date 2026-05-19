@@ -63,6 +63,7 @@ add_library(nexussim_engine_core STATIC
   src/firmware/FirmwareEngine.cpp
   src/network/NetworkEngine.cpp
   src/plugin/PluginEngine.cpp
+  src/mcp/McpServerEngine.cpp
 )
 
 target_include_directories(nexussim_engine_core
@@ -163,6 +164,13 @@ add_test(NAME NetworkEngineTests COMMAND network_engine_tests)
 add_executable(plugin_engine_tests tests/plugin_engine_tests.cpp)
 target_link_libraries(plugin_engine_tests PRIVATE nexussim_engine_core)
 add_test(NAME PluginEngineTests COMMAND plugin_engine_tests)
+
+# McpServerEngine tests: listTools, listResources, project metadata resource,
+# component search, electrical validate, diagnostics summary, unknown tool/resource
+# errors, path traversal rejection, absolute-path rejection, and invalid JSON input.
+add_executable(mcp_server_engine_tests tests/mcp_server_engine_tests.cpp)
+target_link_libraries(mcp_server_engine_tests PRIVATE nexussim_engine_core)
+add_test(NAME McpServerEngineTests COMMAND mcp_server_engine_tests)
 
 # -----------------------------------------------------------------------------
 # Build summary
