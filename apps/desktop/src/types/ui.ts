@@ -29,21 +29,66 @@ export type BottomTab =
   | 'daemon-logs'
   | 'git'
 
+/** Daemon connection health. */
+export type DaemonStatus = 'checking' | 'ready' | 'degraded' | 'unavailable'
+
+/** IDE simulation runtime state. */
+export type RuntimeStatus = 'idle' | 'running' | 'paused' | 'stopped'
+
+/** Snapshot of diagnostics counts, mirroring DiagnosticsSummaryData from the daemon. */
+export interface DiagnosticCounts {
+  total: number
+  fatal: number
+  errors: number
+  warnings: number
+  infos: number
+  hints: number
+  hasBlockers: boolean
+}
+
 export interface UIState {
+  // ── Layout ────────────────────────────────────────────────────────────────
   activeActivity: ActivityItem
   leftPanelOpen: boolean
   rightPanelOpen: boolean
   bottomPanelOpen: boolean
+  settingsOpen: boolean
   activeEditorTab: EditorTab
   activeBottomTab: BottomTab
   openEditorTabs: EditorTab[]
 
+  // ── Daemon / engine state ─────────────────────────────────────────────────
+  /** Current daemon health state. 'checking' until the first health call completes. */
+  daemonStatus: DaemonStatus
+  /** Number of engines reporting Ready state. */
+  engineCount: number
+  /** Total engines registered with the daemon. */
+  engineTotal: number
+
+  // ── Diagnostics summary ────────────────────────────────────────────────────
+  /** Live-updated by useLiveValidation. Null when no project is open. */
+  diagnosticCounts: DiagnosticCounts | null
+
+  // ── Runtime ───────────────────────────────────────────────────────────────
+  runtimeStatus: RuntimeStatus
+
+  // ── Layout actions ────────────────────────────────────────────────────────
   setActiveActivity: (item: ActivityItem) => void
   toggleLeftPanel: () => void
   toggleRightPanel: () => void
   toggleBottomPanel: () => void
+  toggleSettings: () => void
   setActiveEditorTab: (tab: EditorTab) => void
   openEditorTab: (tab: EditorTab) => void
   closeEditorTab: (tab: EditorTab) => void
   setActiveBottomTab: (tab: BottomTab) => void
+
+  // ── Daemon / engine actions ───────────────────────────────────────────────
+  setDaemonStatus: (status: DaemonStatus, engineCount?: number, engineTotal?: number) => void
+
+  // ── Diagnostics actions ───────────────────────────────────────────────────
+  setDiagnosticCounts: (counts: DiagnosticCounts | null) => void
+
+  // ── Runtime actions ───────────────────────────────────────────────────────
+  setRuntimeStatus: (status: RuntimeStatus) => void
 }

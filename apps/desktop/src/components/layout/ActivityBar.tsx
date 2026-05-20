@@ -10,7 +10,6 @@ interface ActivityEntry {
   id: ActivityItem
   icon: React.ReactNode
   label: string
-  badge?: number
 }
 
 const TOP_ITEMS: ActivityEntry[] = [
@@ -20,7 +19,7 @@ const TOP_ITEMS: ActivityEntry[] = [
   { id: 'firmware',   icon: <Code2 size={20} />,         label: 'Firmware' },
   { id: 'runtime',    icon: <Play size={20} />,          label: 'Runtime Simulation' },
   { id: 'network',    icon: <Network size={20} />,       label: 'Network Topology' },
-  { id: 'problems',   icon: <AlertTriangle size={20} />, label: 'Problems', badge: 3 },
+  { id: 'problems',   icon: <AlertTriangle size={20} />, label: 'Problems' },
   { id: 'plugins',    icon: <Puzzle size={20} />,        label: 'Plugins' },
   { id: 'mcp',        icon: <Bot size={20} />,           label: 'MCP / AI Agent' },
 ]
@@ -32,10 +31,11 @@ const BOTTOM_ITEMS: ActivityEntry[] = [
 interface ActivityButtonProps {
   entry: ActivityEntry
   active: boolean
+  badge?: number
   onClick: () => void
 }
 
-function ActivityButton({ entry, active, onClick }: ActivityButtonProps) {
+function ActivityButton({ entry, active, badge, onClick }: ActivityButtonProps) {
   return (
     <button
       title={entry.label}
@@ -52,9 +52,9 @@ function ActivityButton({ entry, active, onClick }: ActivityButtonProps) {
         <span className="absolute left-0 top-1/2 -translate-y-1/2 w-0.5 h-6 bg-nx-blue rounded-r" />
       )}
       {entry.icon}
-      {entry.badge != null && entry.badge > 0 && (
+      {badge != null && badge > 0 && (
         <span className="absolute top-2 right-2 min-w-[16px] h-4 px-1 rounded-full bg-nx-error text-white text-2xs flex items-center justify-center font-medium leading-none">
-          {entry.badge}
+          {badge > 99 ? '99+' : badge}
         </span>
       )}
       <span className="sr-only">{entry.label}</span>
@@ -63,7 +63,12 @@ function ActivityButton({ entry, active, onClick }: ActivityButtonProps) {
 }
 
 export function ActivityBar() {
-  const { activeActivity, setActiveActivity } = useUIStore()
+  const { activeActivity, setActiveActivity, settingsOpen, toggleSettings } = useUIStore()
+  const diagnosticCounts = useUIStore((s) => s.diagnosticCounts)
+
+  const problemsBadge = diagnosticCounts
+    ? (diagnosticCounts.fatal + diagnosticCounts.errors + diagnosticCounts.warnings)
+    : 0
 
   return (
     <div className="flex flex-col w-[48px] bg-nx-bg-2 border-r border-nx-border shrink-0 select-none">
@@ -73,6 +78,7 @@ export function ActivityBar() {
             key={entry.id}
             entry={entry}
             active={activeActivity === entry.id}
+            badge={entry.id === 'problems' ? problemsBadge : undefined}
             onClick={() => setActiveActivity(entry.id)}
           />
         ))}
@@ -82,8 +88,8 @@ export function ActivityBar() {
           <ActivityButton
             key={entry.id}
             entry={entry}
-            active={activeActivity === entry.id}
-            onClick={() => setActiveActivity(entry.id)}
+            active={settingsOpen}
+            onClick={toggleSettings}
           />
         ))}
       </div>

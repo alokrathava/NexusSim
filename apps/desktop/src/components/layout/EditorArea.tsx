@@ -2,6 +2,14 @@ import { X, CircuitBoard, GitBranch, Layers, LayoutGrid, Zap, Code2, Play, Netwo
 import { clsx } from 'clsx'
 import { useUIStore } from '@/stores/ui-store'
 import type { EditorTab } from '@/types/ui'
+import { HardwareTopologyEditor } from '@/features/hardware-topology/HardwareTopologyEditor'
+import { WiringDiagramEditor } from '@/features/wiring-diagram/WiringDiagramEditor'
+import { SchematicEditor } from '@/features/schematic/SchematicEditor'
+import { PowerAnalysisEditor } from '@/features/power-analysis/PowerAnalysisEditor'
+import { PhysicalLayoutEditor } from '@/features/physical-layout/PhysicalLayoutEditor'
+import { FirmwareEditor } from '@/features/firmware/FirmwareEditor'
+import { RuntimeSimulationEditor } from '@/features/runtime-simulation/RuntimeSimulationEditor'
+import { NetworkTopologyEditor } from '@/features/network-topology/NetworkTopologyEditor'
 
 interface TabMeta {
   id: EditorTab
@@ -97,6 +105,20 @@ function PlaceholderCanvas({ tab }: { tab: EditorTab }) {
   )
 }
 
+function EditorContent({ tab }: { tab: EditorTab }) {
+  switch (tab) {
+    case 'hardware-topology':  return <HardwareTopologyEditor />
+    case 'wiring-diagram':     return <WiringDiagramEditor />
+    case 'schematic':          return <SchematicEditor />
+    case 'power-analysis':     return <PowerAnalysisEditor />
+    case 'physical-layout':    return <PhysicalLayoutEditor />
+    case 'firmware':           return <FirmwareEditor />
+    case 'runtime-simulation': return <RuntimeSimulationEditor />
+    case 'network-topology':   return <NetworkTopologyEditor />
+    default:                   return <PlaceholderCanvas tab={tab} />
+  }
+}
+
 export function EditorArea() {
   const { activeEditorTab, openEditorTabs } = useUIStore()
 
@@ -111,7 +133,7 @@ export function EditorArea() {
   return (
     <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
       <EditorTabBar />
-      <PlaceholderCanvas tab={activeEditorTab} />
+      <EditorContent tab={activeEditorTab} />
     </div>
   )
 }
