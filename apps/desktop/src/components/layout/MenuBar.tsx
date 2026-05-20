@@ -1,5 +1,6 @@
 import { clsx } from 'clsx'
 import { useState } from 'react'
+import { useProjectStore } from '@/stores/project-store'
 
 interface MenuItem {
   label: string
@@ -18,8 +19,18 @@ const MENUS: MenuItem[] = [
   { label: 'Help',     items: ['Documentation', 'Keyboard Shortcuts', 'Report Issue', '---', 'About NexusSim'] },
 ]
 
+const FILE_ACTIONS: Record<string, (() => void) | undefined> = {}
+
 export function MenuBar() {
   const [open, setOpen] = useState<string | null>(null)
+  const closeProject = useProjectStore((s) => s.closeProject)
+
+  FILE_ACTIONS['Close Project'] = closeProject
+
+  const handleItem = (menuLabel: string, item: string) => {
+    setOpen(null)
+    if (menuLabel === 'File') FILE_ACTIONS[item]?.()
+  }
 
   return (
     <div
@@ -48,7 +59,7 @@ export function MenuBar() {
                   <button
                     key={item}
                     className="w-full text-left px-4 py-1 text-xs text-nx-text-2 hover:text-nx-text hover:bg-nx-panel-hov transition-colors"
-                    onClick={() => setOpen(null)}
+                    onClick={() => handleItem(menu.label, item)}
                   >
                     {item}
                   </button>
