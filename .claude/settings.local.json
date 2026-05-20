@@ -5,7 +5,11 @@
       "Bash(python *)",
       "Bash(cmake *)",
       "Bash(echo \"int main\\(\\){return 0;}\")",
-      "Bash(c++ -o /tmp/test /tmp/test.cpp)"
+      "Bash(c++ -o /tmp/test /tmp/test.cpp)",
+      "Bash(npm install *)",
+      "Bash(npm --version)",
+      "Bash(npm run *)",
+      "Bash(Read \"C:\\\\Users\\\\agrat\\\\AppData\\\\Local\\\\Temp\\\\claude\\\\D--Business-Code-NexusSim\\\\c093e404-36f6-4efc-81df-922028d6f05c\\\\tasks\\\\bau9aa7cx.output\")"
     ]
   }
 }

@@ -54,17 +54,44 @@ flowchart LR
 ```
 daemon/
   include/nexussim/diagnostics/
-    Diagnostic.hpp          — types: DiagnosticSeverity, DiagnosticCategory,
-                              Diagnostic, DiagnosticSummary, result types
-    DiagnosticsEngine.hpp   — public API
+    Diagnostic.hpp              — types: DiagnosticSeverity, DiagnosticCategory,
+                                  Diagnostic, DiagnosticSummary, result types
+    DiagnosticsEngine.hpp       — public API
+    DiagnosticConverters.hpp    — toCanonical() overloads for per-engine private types
 
   src/
-    core/Diagnostic.cpp     — diagnosticSeverityToString / diagnosticCategoryToString
+    core/Diagnostic.cpp         — diagnosticSeverityToString / diagnosticCategoryToString
     diagnostics/DiagnosticsEngine.cpp
 
   tests/
-    diagnostics_engine_tests.cpp  — 11 tests
+    diagnostics_engine_tests.cpp    — 11 tests
+    validate_all_tests.cpp          — 10 tests covering all converters + aggregation
 ```
+
+## DiagnosticConverters
+
+Each engine owns its own diagnostic struct and severity enum so it can evolve
+independently. `DiagnosticConverters.hpp` is the aggregation boundary: it provides
+`toSeverity()` and `toCanonical()` inline overloads that convert each engine's
+private type to the canonical `Diagnostic` used by DiagnosticsEngine.
+
+```cpp
+// Usage at the aggregation boundary (cmdValidateAll in main.cpp):
+for (const auto& d : electricalEngine.validate().diagnostics)
+    diagsEngine.addDiagnostic(toCanonical(d));   // ElectricalDiagnostic → Diagnostic
+
+for (const auto& d : physicalEngine.validate())
+    diagsEngine.addDiagnostic(d);                 // already canonical — no converter
+```
+
+| Engine | Source type | `toCanonical()` category |
+|---|---|---|
+| ElectricalEngine | `ElectricalDiagnostic` | `DiagnosticCategory::Wiring` |
+| PowerEngine | `PowerDiagnostic` | `DiagnosticCategory::Power` |
+| NetworkEngine | `NetworkDiagnostic` | `DiagnosticCategory::Network` |
+| FirmwareEngine | `FirmwareDiagnostic` | `DiagnosticCategory::FirmwareBinding` |
+| PluginEngine | `PluginDiagnostic` | `DiagnosticCategory::ComponentRegistry` |
+| PhysicalLayoutEngine | `Diagnostic` | `DiagnosticCategory::PhysicalLayout` (direct) |
 
 ## Public API
 

@@ -21,7 +21,7 @@
     "format": "prettier --write src/ components/"
   },
   "dependencies": {
-    "@nexussim/schema": "workspace:*"
+    "@nexussim/schema": "*"
   },
   "keywords": [
     "nexussim",

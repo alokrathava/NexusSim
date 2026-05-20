@@ -180,6 +180,13 @@ add_executable(importexport_engine_tests tests/importexport_engine_tests.cpp)
 target_link_libraries(importexport_engine_tests PRIVATE nexussim_engine_core)
 add_test(NAME ImportExportEngineTests COMMAND importexport_engine_tests)
 
+# validate-all aggregator tests: DiagnosticConverters per-engine toCanonical()
+# conversions, severity mapping, PhysicalLayout canonical return, aggregation
+# deduplication, multi-engine DiagnosticsEngine feed.
+add_executable(validate_all_tests tests/validate_all_tests.cpp)
+target_link_libraries(validate_all_tests PRIVATE nexussim_engine_core)
+add_test(NAME ValidateAllTests COMMAND validate_all_tests)
+
 # E2E engine stack tests: full smart-robot lifecycle across all 12 engines,
 # export/import round-trip, MCP bridge, invalid-project safety, and path-traversal
 # security boundary checks.

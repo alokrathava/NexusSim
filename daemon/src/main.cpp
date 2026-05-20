@@ -25,6 +25,7 @@
 #include <nexussim/mcp/McpTypes.hpp>
 #include <nexussim/importexport/ImportExportEngine.hpp>
 #include <nexussim/importexport/ImportExportTypes.hpp>
+#include <nexussim/diagnostics/DiagnosticConverters.hpp>
 
 namespace {
 
@@ -40,6 +41,7 @@ void printHelp() {
       << "  --json                            Emit machine-readable JSON output\n"
       << "                                    (supported by: validate-project,\n"
       << "                                     validate-electrical,\n"
+      << "                                     validate-all,\n"
       << "                                     diagnostics-summary)\n"
       << "  --help, -h                        Show this help message\n"
       << "\n"
@@ -67,6 +69,9 @@ void printHelp() {
       << "  power-report    <project-path> [--registry <path>]  Full power report\n"
       << "\n"
       << "Diagnostics commands:\n"
+      << "  validate-all        <project-path> [--registry <path>] [--json]\n"
+      << "                                      Run all engines, aggregate diagnostics,\n"
+      << "                                      persist to simulation/diagnostics.json\n"
       << "  diagnostics         <project-path>  List all diagnostics sorted by severity\n"
       << "  diagnostics-summary <project-path>  Show diagnostic counts by severity\n"
       << "  clear-diagnostics   <project-path>  Clear all saved diagnostics\n"
@@ -717,6 +722,136 @@ int cmdPowerReport(const std::string& projectPath, const std::string& registryPa
     }
   }
   return 0;
+}
+
+// ── validate-all aggregator ───────────────────────────────────────────────────
+//
+// Runs every validating engine against the project, converts each engine's
+// private diagnostic type to nexussim::diagnostics::Diagnostic via
+// DiagnosticConverters.hpp, feeds DiagnosticsEngine, and persists the result
+// to simulation/diagnostics.json.  This is the single command the Problems
+// Panel should call to get a unified, severity-sorted diagnostic feed.
+
+int cmdValidateAll(const std::string& projectPath,
+                   const std::string& registryPath,
+                   bool jsonMode) {
+  using namespace nexussim::diagnostics;
+
+  // ── Load shared registry ─────────────────────────────────────────────────
+  nexussim::registry::ComponentRegistryEngine registry;
+  {
+    const std::string regPath = registryPath.empty()
+        ? "registry/components/builtin-components.json"
+        : registryPath;
+    registry.loadFromDirectory(regPath);
+    registry.loadProjectComponents(projectPath);
+  }
+
+  DiagnosticsEngine diags;
+
+  // ── ElectricalEngine ─────────────────────────────────────────────────────
+  {
+    nexussim::electrical::ElectricalEngine engine(&registry);
+    if (engine.loadProject(projectPath).success) {
+      for (const auto& d : engine.validate().diagnostics)
+        diags.addDiagnostic(toCanonical(d));
+    }
+  }
+
+  // ── PowerEngine ───────────────────────────────────────────────────────────
+  {
+    nexussim::power::PowerEngine engine(&registry);
+    if (engine.loadProject(projectPath).success) {
+      for (const auto& d : engine.validate().diagnostics)
+        diags.addDiagnostic(toCanonical(d));
+    }
+  }
+
+  // ── PhysicalLayoutEngine — already returns canonical Diagnostic ───────────
+  {
+    nexussim::physical::PhysicalLayoutEngine engine;
+    // PhysicalLayoutEngine is in-memory only; populate from project JSON if
+    // a load API exists in a future iteration.  For now validate current state.
+    for (const auto& d : engine.validate())
+      diags.addDiagnostic(d);
+  }
+
+  // ── NetworkEngine ─────────────────────────────────────────────────────────
+  {
+    nexussim::network::NetworkEngine engine;
+    if (engine.loadProject(projectPath).success) {
+      for (const auto& d : engine.validate().diagnostics)
+        diags.addDiagnostic(toCanonical(d));
+    }
+  }
+
+  // ── FirmwareEngine ────────────────────────────────────────────────────────
+  {
+    nexussim::firmware::FirmwareEngine engine;
+    if (engine.loadProject(projectPath).success) {
+      for (const auto& d : engine.validateBindings().diagnostics)
+        diags.addDiagnostic(toCanonical(d));
+    }
+  }
+
+  // ── PluginEngine ──────────────────────────────────────────────────────────
+  {
+    nexussim::plugin::PluginEngine engine;
+    if (engine.loadProject(projectPath).success) {
+      for (const auto& d : engine.validateEnabledPlugins().diagnostics)
+        diags.addDiagnostic(toCanonical(d));
+    }
+  }
+
+  // ── Persist ───────────────────────────────────────────────────────────────
+  const auto saveResult = diags.save(projectPath);
+  if (!saveResult.success && !jsonMode) {
+    std::cerr << "Warning: could not persist diagnostics ["
+              << saveResult.errorCode << "]: " << saveResult.errorMessage << "\n";
+  }
+
+  // ── Report ────────────────────────────────────────────────────────────────
+  const auto summary = diags.summarize();
+  const bool hasErrors = summary.hasBlockers;
+
+  if (jsonMode) {
+    std::string data = "{\"total\":" + std::to_string(summary.total)
+        + ",\"fatal\":"   + std::to_string(summary.fatal)
+        + ",\"errors\":"  + std::to_string(summary.errors)
+        + ",\"warnings\":" + std::to_string(summary.warnings)
+        + ",\"infos\":"   + std::to_string(summary.infos)
+        + ",\"hints\":"   + std::to_string(summary.hints)
+        + ",\"savedPath\":\"" + jsonEscape(saveResult.savedPath.string()) + "\""
+        + "}";
+    printJsonResult(!hasErrors, "validate-all", data);
+    return hasErrors ? 1 : 0;
+  }
+
+  std::cout << "validate-all: " << projectPath << "\n";
+  if (diags.count() == 0) {
+    std::cout << "No diagnostics found across all engines.\n";
+    return 0;
+  }
+
+  for (const auto& d : diags.listAll()) {
+    std::cout << "  [" << diagnosticSeverityToString(d.severity) << "] "
+              << "[" << d.sourceEngine << "] "
+              << d.message << "\n";
+    if (!d.reason.empty())      std::cout << "    Reason: " << d.reason << "\n";
+    if (!d.suggestedFix.empty()) std::cout << "    Fix:    " << d.suggestedFix << "\n";
+  }
+
+  std::cout << "\nSummary: "
+            << summary.total    << " total, "
+            << summary.fatal    << " fatal, "
+            << summary.errors   << " errors, "
+            << summary.warnings << " warnings, "
+            << summary.infos    << " info, "
+            << summary.hints    << " hints\n";
+  if (saveResult.success)
+    std::cout << "Saved: " << saveResult.savedPath.string() << "\n";
+
+  return hasErrors ? 1 : 0;
 }
 
 // ── Diagnostics commands ──────────────────────────────────────────────────────
@@ -1511,6 +1646,14 @@ int main(int argc, char* argv[]) {
       }
       const std::string reg = parseFlag(argc, argv, "--registry");
       return cmdPowerReport(argv[2], reg);
+    }
+    if (arg == "validate-all") {
+      if (argc < 3) {
+        std::cerr << "Usage: nexussim_daemon validate-all <project-path> [--registry <path>] [--json]\n";
+        return 1;
+      }
+      const std::string reg = parseFlag(argc, argv, "--registry");
+      return cmdValidateAll(argv[2], reg, jsonMode);
     }
     if (arg == "diagnostics") {
       if (argc < 3) {

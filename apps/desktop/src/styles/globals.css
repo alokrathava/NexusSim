@@ -1,0 +1,73 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --nx-bg:          #0E1117;
+  --nx-bg-2:        #151A23;
+  --nx-panel:       #111827;
+  --nx-panel-hov:   #1B2430;
+  --nx-border:      #263241;
+  --nx-text:        #E5E7EB;
+  --nx-text-2:      #9CA3AF;
+  --nx-muted:       #6B7280;
+  --nx-blue:        #38BDF8;
+  --nx-success:     #22C55E;
+  --nx-warning:     #F59E0B;
+  --nx-error:       #EF4444;
+  --nx-info:        #60A5FA;
+
+  --activity-bar-w: 48px;
+  --left-panel-w:   260px;
+  --right-panel-w:  280px;
+  --bottom-panel-h: 220px;
+  --menu-bar-h:     28px;
+  --toolbar-h:      38px;
+  --status-bar-h:   24px;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html, body, #root {
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  background: var(--nx-bg);
+  color: var(--nx-text);
+  font-family: 'Inter', system-ui, sans-serif;
+  font-size: 13px;
+  -webkit-font-smoothing: antialiased;
+}
+
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--nx-border);
+  border-radius: 3px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--nx-muted);
+}
+
+.panel-resize-handle {
+  flex-shrink: 0;
+  background: var(--nx-border);
+  transition: background 0.15s;
+  cursor: col-resize;
+}
+.panel-resize-handle:hover,
+.panel-resize-handle.dragging {
+  background: var(--nx-blue);
+}
+.panel-resize-handle-h {
+  height: 1px;
+  cursor: row-resize;
+}

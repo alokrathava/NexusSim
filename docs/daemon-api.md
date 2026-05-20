@@ -4,10 +4,88 @@ This document describes the planned API between the desktop app and the C++ daem
 
 ## Current Status
 
-The daemon currently supports:
-- CLI: `--health`, `--version`, `--help`
+The daemon is fully implemented as a CLI. All engine operations are available as
+subcommands. No HTTP/WebSocket server yet — the Tauri bridge will either spawn
+the daemon as a subprocess and parse JSON output, or use a future HTTP layer.
 
-No HTTP/WebSocket server yet.
+### Available CLI Commands
+
+```bash
+# Meta
+nexussim_daemon --health
+nexussim_daemon --version
+nexussim_daemon --help [--json]
+nexussim_daemon --engines
+
+# Project
+nexussim_daemon create-project  <path> <name>
+nexussim_daemon open-project    <path>
+nexussim_daemon validate-project <path>
+nexussim_daemon save-project    <path>
+
+# Component registry
+nexussim_daemon list-components   [--registry <path>]
+nexussim_daemon search-components <query> [--registry <path>]
+nexussim_daemon lookup-component  <id>    [--registry <path>]
+
+# Electrical
+nexussim_daemon validate-electrical <path> [--registry <path>] [--json]
+nexussim_daemon schematic-info      <path>
+nexussim_daemon save-schematic      <path>
+
+# Power
+nexussim_daemon analyze-power  <path> [--registry <path>] [--json]
+nexussim_daemon validate-power <path> [--registry <path>] [--json]
+nexussim_daemon power-info     <path>
+
+# Physical layout
+nexussim_daemon validate-layout <path> [--json]
+nexussim_daemon layout-info     <path>
+nexussim_daemon save-layout     <path>
+
+# Validation aggregator  ← runs all engines, feeds DiagnosticsEngine
+nexussim_daemon validate-all    <path> [--registry <path>] [--json]
+
+# Diagnostics
+nexussim_daemon diagnostics         <path>
+nexussim_daemon diagnostics-summary <path> [--json]
+nexussim_daemon clear-diagnostics   <path>
+
+# Simulation runtime
+nexussim_daemon runtime-start <path>
+nexussim_daemon runtime-tick  <path>  [--ticks N]
+nexussim_daemon runtime-reset <path>
+
+# Network
+nexussim_daemon validate-network <path> [--json]
+nexussim_daemon network-info     <path>
+nexussim_daemon save-network     <path>
+
+# Firmware
+nexussim_daemon firmware-info     <path>
+nexussim_daemon validate-firmware <path> [--json]
+nexussim_daemon build-plan        <path>
+
+# Plugins
+nexussim_daemon list-plugins     <path>
+nexussim_daemon validate-plugins <path> [--json]
+nexussim_daemon plugin-info      <path> <plugin-id>
+
+# MCP server
+nexussim_daemon mcp-call     <method> <params-json>
+nexussim_daemon mcp-tools
+nexussim_daemon mcp-resources
+nexussim_daemon mcp-info
+
+# Import/export
+nexussim_daemon export-project      <path> <dest>  [--overwrite]
+nexussim_daemon import-project      <archive> <dest>
+nexussim_daemon export-diagnostics  <path> <dest>
+nexussim_daemon export-components   <path> <dest>
+```
+
+All commands accept `--json` to emit a structured JSON result instead of plain text.
+Exit code 1 if any Fatal or Error diagnostic is present; 0 otherwise.
 
 ## Planned API
 

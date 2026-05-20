@@ -89,22 +89,69 @@ flowchart TD
 
 ## Data Flow: Validation Pipeline
 
+The `validate-all` CLI command runs the full pipeline:
+
 ```
-User adds component
+nexussim_daemon validate-all <project-path>
       ↓
-ElectricalEngine.addComponent()
+ElectricalEngine.validate()     → ElectricalDiagnostic[]
+                                  → toCanonical()
+PowerEngine.validate()          → PowerDiagnostic[]
+                                  → toCanonical()
+PhysicalLayoutEngine.validate() → Diagnostic[]           (already canonical)
+NetworkEngine.validate()        → NetworkDiagnostic[]
+                                  → toCanonical()
+FirmwareEngine.validate()       → FirmwareDiagnostic[]
+                                  → toCanonical()
+PluginEngine.validate()         → PluginDiagnostic[]
+                                  → toCanonical()
       ↓
-ElectricalEngine.validate() → ElectricalDiagnostic[]
+DiagnosticsEngine.addDiagnostic() (content-hash dedup per engine)
       ↓
-PowerEngine.validate()      → PowerDiagnostic[]
+DiagnosticsEngine.save() → simulation/diagnostics.json
       ↓
-PhysicalLayoutEngine.validate() → Diagnostic[]
-      ↓
-DiagnosticsEngine.addDiagnostics()
-      ↓
-DiagnosticsEngine.save()    → simulation/diagnostics.json
-      ↓
-Problems Panel reads DiagnosticsEngine
+Problems Panel reads simulation/diagnostics.json
+```
+
+Each engine owns a private diagnostic type. `DiagnosticConverters.hpp` is the
+conversion boundary — `toCanonical()` overloads map each private type to the
+canonical `nexussim::diagnostics::Diagnostic`. Engines never import from each
+other; conversion happens once at the aggregation boundary in `cmdValidateAll`.
+
+`PhysicalLayoutEngine` is the exception — its `validate()` returns
+`vector<diagnostics::Diagnostic>` directly with no conversion needed.
+
+The diagram below shows the full engine dependency model:
+
+```mermaid
+flowchart TD
+    VALIDATEALL["cmdValidateAll\nmain.cpp"]
+    CONVERTERS["DiagnosticConverters.hpp\ntoCanonical() overloads"]
+    ELECTRICAL["ElectricalEngine\nElectricalDiagnostic[]"]
+    POWER["PowerEngine\nPowerDiagnostic[]"]
+    PHYSICAL["PhysicalLayoutEngine\nDiagnostic[] (canonical)"]
+    NETWORK["NetworkEngine\nNetworkDiagnostic[]"]
+    FIRMWARE["FirmwareEngine\nFirmwareDiagnostic[]"]
+    PLUGINS["PluginEngine\nPluginDiagnostic[]"]
+    DIAG["DiagnosticsEngine\naddDiagnostic() + dedup"]
+    FILE["simulation/diagnostics.json"]
+
+    VALIDATEALL --> ELECTRICAL
+    VALIDATEALL --> POWER
+    VALIDATEALL --> PHYSICAL
+    VALIDATEALL --> NETWORK
+    VALIDATEALL --> FIRMWARE
+    VALIDATEALL --> PLUGINS
+
+    ELECTRICAL --> CONVERTERS
+    POWER      --> CONVERTERS
+    NETWORK    --> CONVERTERS
+    FIRMWARE   --> CONVERTERS
+    PLUGINS    --> CONVERTERS
+
+    CONVERTERS --> DIAG
+    PHYSICAL   --> DIAG
+    DIAG       --> FILE
 ```
 
 ## Data Flow: Simulation
