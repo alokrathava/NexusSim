@@ -57,6 +57,14 @@ html, body, #root {
   background: var(--nx-muted);
 }
 
+.no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
 .panel-resize-handle {
   flex-shrink: 0;
   background: var(--nx-border);
