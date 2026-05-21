@@ -24,6 +24,7 @@
     "test:project-engine": "npm run -w packages/project-engine test"
   },
   "devDependencies": {
+    "playwright": "^1.60.0",
     "typescript": "^5.3.3"
   },
   "engines": {

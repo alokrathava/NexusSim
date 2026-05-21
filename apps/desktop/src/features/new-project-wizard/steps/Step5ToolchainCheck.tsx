@@ -1,6 +1,7 @@
 import { clsx } from 'clsx'
 import { CheckCircle2, XCircle, AlertTriangle, ExternalLink, Info } from 'lucide-react'
 import type { WizardState } from '../wizardTypes'
+import { openUrl } from '@/utils/openUrl'
 
 type ToolStatus = 'detected' | 'missing' | 'not-needed'
 
@@ -137,7 +138,10 @@ export function Step5ToolchainCheck({ state }: Props) {
 
             <div className="flex items-center gap-1.5">
               {entry.status === 'missing' && entry.installUrl && (
-                <button className="flex items-center gap-1 text-2xs text-nx-blue hover:underline">
+                <button
+                  className="flex items-center gap-1 text-2xs text-nx-blue hover:underline"
+                  onClick={() => { void openUrl(entry.installUrl!) }}
+                >
                   Install
                   <ExternalLink size={10} />
                 </button>

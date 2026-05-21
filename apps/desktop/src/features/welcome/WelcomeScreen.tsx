@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from 'react'
+import { openUrl } from '@/utils/openUrl'
 import {
   PlusCircle,
   FolderOpen,
@@ -209,9 +210,12 @@ interface LinkRowProps {
   href?: string
 }
 
-function LinkRow({ icon, label }: LinkRowProps) {
+function LinkRow({ icon, label, href }: LinkRowProps) {
   return (
-    <button className="w-full flex items-center gap-2 py-1.5 px-1 rounded text-left text-nx-text-2 hover:text-nx-blue hover:bg-nx-panel-hov transition-colors group">
+    <button
+      className="w-full flex items-center gap-2 py-1.5 px-1 rounded text-left text-nx-text-2 hover:text-nx-blue hover:bg-nx-panel-hov transition-colors group"
+      onClick={href ? () => { void openUrl(href) } : undefined}
+    >
       <span className="text-nx-muted group-hover:text-nx-blue shrink-0">{icon}</span>
       <span className="text-xs">{label}</span>
       <ExternalLink size={10} className="ml-auto opacity-0 group-hover:opacity-60" />

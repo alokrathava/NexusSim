@@ -1,14 +1,4 @@
-// NexusSim Tauri command bridge — reference implementation.
-//
-// Status: forward reference. Requires Tauri scaffolding (Cargo.toml,
-// tauri.conf.json, src-tauri/main.rs) before this file compiles.
-//
-// Wire into main.rs like this:
-//
-//   tauri::Builder::default()
-//     .invoke_handler(tauri::generate_handler![invoke_daemon])
-//     .run(tauri::generate_context!())
-//     .expect("error while running tauri application");
+// NexusSim Tauri command bridge.
 //
 // Security rules enforced here:
 //   • Command name is validated against an allowlist before spawn.
@@ -16,6 +6,7 @@
 //   • No shell string concatenation anywhere in this file.
 //   • Daemon is never exposed to the network; it is a local child process.
 
+use std::env;
 use std::path::PathBuf;
 use std::process::Command;
 
@@ -32,33 +23,64 @@ pub struct DaemonError {
 }
 
 /// Locate the nexussim_daemon binary.
-/// Development: checks known CMake build output paths.
-/// Production: binary should be bundled adjacent to the app or in PATH.
+///
+/// Search order:
+///   1. Sibling of the running executable — covers production installs where
+///      the daemon is bundled next to nexussim.exe via tauri externalBin.
+///   2. Dev-tree paths derived from the exe location — covers `tauri dev` where
+///      the exe lives at …/src-tauri/target/debug/nexussim.exe and the daemon
+///      is built at the repo root under daemon/build/.
+///   3. PATH lookup as a last resort.
 fn daemon_binary_path() -> Result<PathBuf, DaemonError> {
-    // Relative to the Tauri app's working directory in development.
-    let candidates = [
-        "../../daemon/build/Debug/nexussim_daemon.exe",
-        "../../daemon/build/nexussim_daemon.exe",
-        "../../daemon/build/nexussim_daemon",
-        "nexussim_daemon.exe",
-        "nexussim_daemon",
-    ];
-
-    for candidate in &candidates {
-        let path = PathBuf::from(candidate);
-        if path.exists() {
-            return Ok(path);
+    // ── 1. Production: daemon bundled next to the app exe ─────────────────────
+    if let Ok(exe) = env::current_exe() {
+        if let Some(exe_dir) = exe.parent() {
+            for name in &["nexussim_daemon.exe", "nexussim_daemon"] {
+                let p = exe_dir.join(name);
+                if p.exists() {
+                    return Ok(p);
+                }
+            }
         }
     }
 
-    // Fall back to PATH lookup.
+    // ── 2. Development: exe is at …/src-tauri/target/<profile>/nexussim.exe ──
+    // Walk up 4 levels to reach the repo root, then look for daemon/build/.
+    if let Ok(exe) = env::current_exe() {
+        // target/<profile>/ → target/ → src-tauri/ → desktop/ → apps/ → repo root
+        let repo_root = exe
+            .parent()                    // <profile>/
+            .and_then(|p| p.parent())    // target/
+            .and_then(|p| p.parent())    // src-tauri/
+            .and_then(|p| p.parent())    // desktop/
+            .and_then(|p| p.parent())    // apps/
+            .and_then(|p| p.parent());   // repo root
+
+        if let Some(root) = repo_root {
+            let dev_candidates = [
+                root.join("daemon/build/Debug/nexussim_daemon.exe"),
+                root.join("daemon/build/Release/nexussim_daemon.exe"),
+                root.join("daemon/build/nexussim_daemon.exe"),
+                root.join("daemon/build/nexussim_daemon"),
+            ];
+            for p in &dev_candidates {
+                if p.exists() {
+                    return Ok(p.clone());
+                }
+            }
+        }
+    }
+
+    // ── 3. PATH fallback ──────────────────────────────────────────────────────
     if let Ok(path) = which_daemon() {
         return Ok(path);
     }
 
     Err(DaemonError {
         code: "DAEMON_NOT_FOUND".into(),
-        message: "nexussim_daemon binary not found. Build the daemon with 'cmake --build daemon/build' first.".into(),
+        message: "nexussim_daemon not found. Either install it (add to PATH) or build \
+                  the daemon with: cmake -S daemon -B daemon/build && cmake --build daemon/build"
+            .into(),
     })
 }
 

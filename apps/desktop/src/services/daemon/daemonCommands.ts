@@ -13,7 +13,7 @@
  */
 
 import { invokeDaemon, isMockMode } from "./daemonClient";
-import { makeSuccessResult, notImplementedResult } from "./daemonErrors";
+import { makeSuccessResult } from "./daemonErrors";
 import type { DaemonResult } from "./daemonTypes";
 import type {
   DaemonHealth,
@@ -69,9 +69,7 @@ export async function daemonEngines(): Promise<DaemonResult<DaemonEnginesData>> 
 
 // ── Project ───────────────────────────────────────────────────────────────────
 
-/**
- * @experimental Daemon output is human-readable text; mock is used in dev.
- */
+/** JSON-native via --json flag. */
 export async function createProject(
   parentDir: string,
   name: string,
@@ -79,20 +77,17 @@ export async function createProject(
   if (isMockMode()) {
     return makeSuccessResult("create-project", mocks.mockCreateProject(parentDir, name), true);
   }
-  // Daemon does not yet emit JSON for this command; return placeholder.
-  return notImplementedResult("create-project");
+  return invokeDaemon<CreateProjectData>("create-project", [parentDir, name]);
 }
 
-/**
- * @experimental Daemon output is human-readable text; mock is used in dev.
- */
+/** JSON-native via --json flag. */
 export async function openProject(
   projectPath: string,
 ): Promise<DaemonResult<OpenProjectData>> {
   if (isMockMode()) {
     return makeSuccessResult("open-project", mocks.mockOpenProject(projectPath), true);
   }
-  return notImplementedResult("open-project");
+  return invokeDaemon<OpenProjectData>("open-project", [projectPath]);
 }
 
 /** JSON-native via --json flag. */
@@ -375,14 +370,12 @@ export async function runtimeStart(
   return invokeDaemon<RuntimeStartData>("runtime-start", [projectPath]);
 }
 
-/**
- * @experimental Daemon output is human-readable text; mock is used in dev.
- */
+/** JSON-native via --json flag. */
 export async function runtimeSnapshot(
   projectPath: string,
 ): Promise<DaemonResult<RuntimeSnapshotData>> {
   if (isMockMode()) {
-    return makeSuccessResult("runtime-snapshot", mocks.mockRuntimeSnapshot(), true);
+    return makeSuccessResult("runtime-snapshot", mocks.mockRuntimeSnapshot(projectPath), true);
   }
   return invokeDaemon<RuntimeSnapshotData>("runtime-snapshot", [projectPath]);
 }
@@ -414,14 +407,12 @@ export async function validateNetwork(
   return invokeDaemon<ValidateNetworkData>("validate-network", [projectPath]);
 }
 
-/**
- * @experimental Daemon output is human-readable text; mock is used in dev.
- */
+/** JSON-native via --json flag. */
 export async function networkTopology(
   projectPath: string,
 ): Promise<DaemonResult<NetworkTopologyData>> {
   if (isMockMode()) {
-    return makeSuccessResult("network-topology", mocks.mockNetworkTopology(), true);
+    return makeSuccessResult("network-topology", mocks.mockNetworkTopology(projectPath), true);
   }
   return invokeDaemon<NetworkTopologyData>("network-topology", [projectPath]);
 }

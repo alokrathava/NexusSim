@@ -187,6 +187,12 @@ add_executable(validate_all_tests tests/validate_all_tests.cpp)
 target_link_libraries(validate_all_tests PRIVATE nexussim_engine_core)
 add_test(NAME ValidateAllTests COMMAND validate_all_tests)
 
+# JSON commands tests: create-project, open-project, runtime-snapshot,
+# network-topology JSON output contracts and error cases.
+add_executable(json_commands_tests tests/json_commands_tests.cpp)
+target_link_libraries(json_commands_tests PRIVATE nexussim_engine_core)
+add_test(NAME JsonCommandsTests COMMAND json_commands_tests)
+
 # E2E engine stack tests: full smart-robot lifecycle across all 12 engines,
 # export/import round-trip, MCP bridge, invalid-project safety, and path-traversal
 # security boundary checks.

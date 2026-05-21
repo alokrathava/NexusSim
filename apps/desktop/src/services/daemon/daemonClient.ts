@@ -35,10 +35,14 @@ interface TauriDaemonResponse {
 const JSON_NATIVE_COMMANDS = new Set([
   "--health",
   "--engines",
+  "create-project",
+  "open-project",
   "validate-project",
   "validate-electrical",
   "validate-all",
   "diagnostics-summary",
+  "runtime-snapshot",
+  "network-topology",
 ]);
 
 function getInvokeFn():

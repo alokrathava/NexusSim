@@ -11,7 +11,23 @@
       "Bash(npm run *)",
       "Bash(Read \"C:\\\\Users\\\\agrat\\\\AppData\\\\Local\\\\Temp\\\\claude\\\\D--Business-Code-NexusSim\\\\c093e404-36f6-4efc-81df-922028d6f05c\\\\tasks\\\\bau9aa7cx.output\")",
       "Bash(npx tsc *)",
-      "Bash(npx --prefix apps/desktop tsc --noEmit)"
+      "Bash(npx --prefix apps/desktop tsc --noEmit)",
+      "Bash(npx playwright *)",
+      "Bash(node -e \"require\\('playwright'\\)\")",
+      "Bash(echo \"PID: $!\")",
+      "Bash(curl -s -o /dev/null -w \"%{http_code}\" http://localhost:1420/)",
+      "Bash(node *)",
+      "Bash(NODE_PATH=/tmp/pw-runner/node_modules node *)",
+      "Bash(ctest --test-dir daemon/build --output-on-failure)",
+      "Bash(npm test *)",
+      "Bash(rustc --version)",
+      "Bash(cargo --version)",
+      "PowerShell(rustup *)",
+      "PowerShell(winget *)",
+      "PowerShell(Get-Command *)",
+      "PowerShell(npm run *)",
+      "PowerShell(New-Item *)",
+      "PowerShell(Start-Process \"C:\\\\Users\\\\agrat\\\\AppData\\\\Local\\\\NexusSim\\\\nexussim.exe\")"
     ]
   }
 }

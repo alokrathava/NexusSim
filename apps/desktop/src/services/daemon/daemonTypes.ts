@@ -57,18 +57,53 @@ export interface DaemonEnginesData {
 export interface ProjectManifest {
   id: string;
   name: string;
+  version: string;
   createdAt: string;
   modifiedAt?: string;
 }
 
+/** Workspace directory paths returned by create-project --json. */
+export interface ProjectWorkspaceDirs {
+  hardwareDir: string;
+  physicalDir: string;
+  firmwareDir: string;
+  simulationDir: string;
+  componentsDir: string;
+  pluginsDir: string;
+  assetsDir: string;
+}
+
+/** Full workspace paths (dirs + engine-specific files) returned by open-project --json. */
+export interface ProjectWorkspaceFiles extends ProjectWorkspaceDirs {
+  topologyFile: string;
+  schematicFile: string;
+  physicalLayoutFile: string;
+  runtimeFile: string;
+  diagnosticsFile: string;
+  networkFile: string;
+  localComponentsFile: string;
+  enabledPluginsFile: string;
+}
+
+export interface ProjectValidationSummary {
+  valid: boolean;
+  errors: string[];
+  warnings: string[];
+}
+
 export interface CreateProjectData {
   projectPath: string;
-  manifest: ProjectManifest;
+  manifestPath: string;
+  project: ProjectManifest;
+  workspace: ProjectWorkspaceDirs;
 }
 
 export interface OpenProjectData {
   projectPath: string;
-  manifest: ProjectManifest;
+  manifestPath: string;
+  project: ProjectManifest;
+  workspace: ProjectWorkspaceFiles;
+  validation: ProjectValidationSummary;
 }
 
 export interface ValidateProjectData {
@@ -327,7 +362,19 @@ export interface RuntimeSnapshot {
 }
 
 export interface RuntimeStartData { snapshot: RuntimeSnapshot; }
-export interface RuntimeSnapshotData { snapshot: RuntimeSnapshot; }
+
+/** Flat snapshot returned by runtime-snapshot --json (JSON-native). */
+export interface RuntimeSnapshotData {
+  projectPath: string;
+  state: RuntimeState;
+  currentTick: number;
+  elapsedMs: number;
+  components: ComponentRuntimeState[];
+  nets: unknown[];
+  recentEvents: RuntimeEvent[];
+  diagnostics: RuntimeDiagnostic[];
+}
+
 export interface RuntimeTickData { ticksAdvanced: number; snapshot: RuntimeSnapshot; }
 
 // ── Network ──────────────────────────────────────────────────────────────────
@@ -370,8 +417,13 @@ export interface NetworkDiagnostic {
 export interface ValidateNetworkData { diagnostics: NetworkDiagnostic[]; }
 
 export interface NetworkTopologyData {
+  projectPath: string;
   networks: NetworkInfo[];
   nodes: NetworkNode[];
+  validation: {
+    valid: boolean;
+    diagnostics: NetworkDiagnostic[];
+  };
 }
 
 export interface NetworkPath {

@@ -39,10 +39,14 @@ void printHelp() {
       << "  --engines                         Show all engine statuses (JSON)\n"
       << "  --version                         Show version\n"
       << "  --json                            Emit machine-readable JSON output\n"
-      << "                                    (supported by: validate-project,\n"
+      << "                                    (supported by: create-project,\n"
+      << "                                     open-project,\n"
+      << "                                     validate-project,\n"
       << "                                     validate-electrical,\n"
       << "                                     validate-all,\n"
-      << "                                     diagnostics-summary)\n"
+      << "                                     diagnostics-summary,\n"
+      << "                                     runtime-snapshot,\n"
+      << "                                     network-topology)\n"
       << "  --help, -h                        Show this help message\n"
       << "\n"
       << "Project commands:\n"
@@ -226,15 +230,147 @@ void printEngines() {
             << "}\n";
 }
 
+// ── JSON serialization helpers for promoted commands ──────────────────────────
+
+// Serialize a RuntimeStateSnapshot to a JSON object string.
+std::string runtimeSnapshotToJson(
+    const std::string& projectPath,
+    const nexussim::simulation::RuntimeStateSnapshot& snap) {
+  std::string j = "{";
+  j += "\"projectPath\":\"" + jsonEscape(projectPath) + "\"";
+  j += ",\"state\":\"" + std::string(nexussim::simulation::runtimeStateToString(snap.state)) + "\"";
+  j += ",\"currentTick\":" + std::to_string(snap.currentTick);
+  j += ",\"elapsedMs\":" + std::to_string(snap.elapsedMs);
+
+  // components
+  j += ",\"components\":[";
+  for (std::size_t i = 0; i < snap.components.size(); ++i) {
+    const auto& c = snap.components[i];
+    j += "{\"instanceId\":\"" + jsonEscape(c.instanceId) + "\"";
+    j += ",\"componentId\":\"" + jsonEscape(c.componentId) + "\"";
+    j += ",\"simulationModel\":\"" + std::string(nexussim::simulation::simulationModelToString(c.simulationModel)) + "\"";
+    j += ",\"supported\":" + std::string(c.supported ? "true" : "false");
+    if (c.led.has_value()) {
+      j += ",\"led\":{\"on\":" + std::string(c.led->on ? "true" : "false");
+      j += ",\"brightness\":" + std::to_string(c.led->brightness) + "}";
+    }
+    if (c.button.has_value()) {
+      j += ",\"button\":{\"pressed\":" + std::string(c.button->pressed ? "true" : "false") + "}";
+    }
+    if (c.servo.has_value()) {
+      j += ",\"servo\":{\"targetAngleDeg\":" + std::to_string(c.servo->targetAngleDeg) + "}";
+    }
+    if (c.dcMotor.has_value()) {
+      j += ",\"dcMotor\":{\"running\":" + std::string(c.dcMotor->running ? "true" : "false");
+      j += ",\"speed\":" + std::to_string(c.dcMotor->speed) + "}";
+    }
+    if (c.ultrasonic.has_value()) {
+      j += ",\"ultrasonic\":{\"distanceCm\":" + std::to_string(c.ultrasonic->distanceCm) + "}";
+    }
+    j += "}";
+    if (i + 1 < snap.components.size()) j += ",";
+  }
+  j += "]";
+
+  // nets — runtime.json topology not currently in snapshot; emit empty array
+  j += ",\"nets\":[]";
+
+  // recentEvents
+  j += ",\"recentEvents\":[";
+  for (std::size_t i = 0; i < snap.recentEvents.size(); ++i) {
+    const auto& e = snap.recentEvents[i];
+    j += "{\"tick\":" + std::to_string(e.tick);
+    j += ",\"instanceId\":\"" + jsonEscape(e.instanceId) + "\"";
+    j += ",\"detail\":\"" + jsonEscape(e.detail) + "\"}";
+    if (i + 1 < snap.recentEvents.size()) j += ",";
+  }
+  j += "]";
+
+  // diagnostics
+  j += ",\"diagnostics\":[";
+  for (std::size_t i = 0; i < snap.diagnostics.size(); ++i) {
+    const auto& d = snap.diagnostics[i];
+    j += "{\"severity\":\"" + std::string(nexussim::simulation::runtimeDiagSeverityToString(d.severity)) + "\"";
+    j += ",\"code\":\"" + jsonEscape(d.code) + "\"";
+    j += ",\"message\":\"" + jsonEscape(d.message) + "\"";
+    if (!d.suggestedFix.empty()) {
+      j += ",\"suggestedFix\":\"" + jsonEscape(d.suggestedFix) + "\"";
+    }
+    j += "}";
+    if (i + 1 < snap.diagnostics.size()) j += ",";
+  }
+  j += "]";
+
+  j += "}";
+  return j;
+}
+
+// Serialize workspace directory paths (returns a complete JSON object string).
+std::string workspaceDirsToJson(const nexussim::project::ProjectWorkspace& ws) {
+  std::string j = "{";
+  j += "\"hardwareDir\":\""    + jsonEscape(ws.hardwareDir.string())   + "\"";
+  j += ",\"physicalDir\":\""   + jsonEscape(ws.physicalDir.string())   + "\"";
+  j += ",\"firmwareDir\":\""   + jsonEscape(ws.firmwareDir.string())   + "\"";
+  j += ",\"simulationDir\":\"" + jsonEscape(ws.simulationDir.string()) + "\"";
+  j += ",\"componentsDir\":\"" + jsonEscape(ws.componentsDir.string()) + "\"";
+  j += ",\"pluginsDir\":\""    + jsonEscape(ws.pluginsDir.string())    + "\"";
+  j += ",\"assetsDir\":\""     + jsonEscape(ws.assetsDir.string())     + "\"";
+  j += "}";
+  return j;
+}
+
+// Serialize the project metadata block.
+std::string projectMetaToJson(const nexussim::project::ProjectMetadata& pm) {
+  std::string j = "{";
+  j += "\"id\":\""         + jsonEscape(pm.id)         + "\"";
+  j += ",\"name\":\""      + jsonEscape(pm.name)        + "\"";
+  j += ",\"version\":\""   + jsonEscape(pm.version)     + "\"";
+  j += ",\"createdAt\":\"" + jsonEscape(pm.createdAt)   + "\"";
+  j += ",\"modifiedAt\":\"" + jsonEscape(pm.modifiedAt) + "\"";
+  j += "}";
+  return j;
+}
+
 // --- Project commands ---
 
-int cmdCreateProject(const std::string& parentDir, const std::string& projectName) {
+int cmdCreateProject(const std::string& parentDir, const std::string& projectName,
+                     bool jsonMode) {
   nexussim::project::ProjectEngine engine;
   nexussim::project::CreateProjectRequest req;
   req.parentDirectory = parentDir;
   req.projectName     = projectName;
 
   const auto result = engine.createProject(req);
+
+  if (jsonMode) {
+    if (!result.success) {
+      printJsonResult(false, "create-project", "null",
+                      {{result.errorCode, result.errorMessage}});
+      return 1;
+    }
+    const auto wsResult = engine.resolveProjectPaths(result.projectPath.string());
+    const std::string manifestPath =
+        (result.projectPath / "nexus.project.json").string();
+
+    std::string data = "{";
+    data += "\"projectPath\":\"" + jsonEscape(result.projectPath.string()) + "\"";
+    data += ",\"manifestPath\":\"" + jsonEscape(manifestPath) + "\"";
+    if (result.manifest.has_value()) {
+      data += ",\"project\":" + projectMetaToJson(result.manifest->project);
+    } else {
+      data += ",\"project\":null";
+    }
+    data += ",\"workspace\":";
+    if (wsResult.isOk()) {
+      data += workspaceDirsToJson(wsResult.value()) + "}";
+    } else {
+      data += "{}";
+    }
+    data += "}";
+    printJsonResult(true, "create-project", data);
+    return 0;
+  }
+
   if (result.success) {
     std::cout << "Project created: " << result.projectPath.string() << "\n";
     if (result.manifest.has_value()) {
@@ -250,9 +386,71 @@ int cmdCreateProject(const std::string& parentDir, const std::string& projectNam
   return 1;
 }
 
-int cmdOpenProject(const std::string& projectPath) {
+int cmdOpenProject(const std::string& projectPath, bool jsonMode) {
   nexussim::project::ProjectEngine engine;
   const auto result = engine.openProject(projectPath);
+
+  if (jsonMode) {
+    if (!result.success) {
+      printJsonResult(false, "open-project", "null",
+                      {{result.errorCode, result.errorMessage}});
+      return 1;
+    }
+    const auto wsResult  = engine.resolveProjectPaths(result.projectPath.string());
+    const auto valResult = engine.validateProject(result.projectPath);
+    const std::string manifestPath =
+        (result.projectPath / "nexus.project.json").string();
+
+    std::string data = "{";
+    data += "\"projectPath\":\"" + jsonEscape(result.projectPath.string()) + "\"";
+    data += ",\"manifestPath\":\"" + jsonEscape(manifestPath) + "\"";
+    if (result.manifest.has_value()) {
+      data += ",\"project\":" + projectMetaToJson(result.manifest->project);
+    } else {
+      data += ",\"project\":null";
+    }
+
+    // workspace — include engine-specific file paths on open
+    data += ",\"workspace\":";
+    if (wsResult.isOk()) {
+      const auto& ws = wsResult.value();
+      std::string wj = workspaceDirsToJson(ws);
+      // Remove closing brace, add file paths
+      wj.pop_back();
+      wj += ",\"topologyFile\":\""       + jsonEscape(ws.topologyPath.string())       + "\"";
+      wj += ",\"schematicFile\":\""      + jsonEscape(ws.schematicPath.string())      + "\"";
+      wj += ",\"physicalLayoutFile\":\"" + jsonEscape(ws.physicalLayoutPath.string()) + "\"";
+      wj += ",\"runtimeFile\":\""        + jsonEscape(ws.runtimePath.string())        + "\"";
+      wj += ",\"diagnosticsFile\":\""    + jsonEscape(ws.diagnosticsPath.string())    + "\"";
+      wj += ",\"networkFile\":\""        + jsonEscape((ws.simulationDir / "network.json").string()) + "\"";
+      wj += ",\"localComponentsFile\":\"" + jsonEscape(ws.localComponentsPath.string()) + "\"";
+      wj += ",\"enabledPluginsFile\":\"" + jsonEscape(ws.enabledPluginsPath.string()) + "\"";
+      wj += "}";
+      data += wj;
+    } else {
+      data += "{}";
+    }
+
+    // validation summary
+    data += ",\"validation\":{";
+    data += "\"valid\":" + std::string(valResult.valid ? "true" : "false");
+    data += ",\"errors\":[";
+    for (std::size_t i = 0; i < valResult.errors.size(); ++i) {
+      data += "\"" + jsonEscape(valResult.errors[i]) + "\"";
+      if (i + 1 < valResult.errors.size()) data += ",";
+    }
+    data += "],\"warnings\":[";
+    for (std::size_t i = 0; i < valResult.warnings.size(); ++i) {
+      data += "\"" + jsonEscape(valResult.warnings[i]) + "\"";
+      if (i + 1 < valResult.warnings.size()) data += ",";
+    }
+    data += "]}";
+
+    data += "}";
+    printJsonResult(true, "open-project", data);
+    return 0;
+  }
+
   if (result.success) {
     std::cout << "Project opened: " << result.projectPath.string() << "\n";
     if (result.manifest.has_value()) {
@@ -1141,9 +1339,21 @@ int cmdRuntimeStart(const std::string& projectPath) {
     return 0;
 }
 
-int cmdRuntimeSnapshot(const std::string& projectPath) {
+int cmdRuntimeSnapshot(const std::string& projectPath, bool jsonMode) {
     nexussim::simulation::SimulationRuntime rt;
     const auto lr = rt.loadProject(projectPath);
+
+    if (jsonMode) {
+        if (!lr.success) {
+            printJsonResult(false, "runtime-snapshot", "null",
+                            {{lr.errorCode, lr.errorMessage}});
+            return 1;
+        }
+        const std::string data = runtimeSnapshotToJson(projectPath, rt.snapshot());
+        printJsonResult(true, "runtime-snapshot", data);
+        return 0;
+    }
+
     if (!lr.success) {
         std::cerr << "Error [" << lr.errorCode << "]: " << lr.errorMessage << "\n";
         return 1;
@@ -1226,9 +1436,76 @@ int cmdValidateNetwork(const std::string& projectPath) {
     return hasErrors ? 1 : 0;
 }
 
-int cmdNetworkTopology(const std::string& projectPath) {
+int cmdNetworkTopology(const std::string& projectPath, bool jsonMode) {
     nexussim::network::NetworkEngine engine;
     const auto lr = engine.loadProject(projectPath);
+
+    if (jsonMode) {
+        if (!lr.success) {
+            printJsonResult(false, "network-topology", "null",
+                            {{lr.errorCode, lr.errorMessage}});
+            return 1;
+        }
+        const auto networks = engine.listNetworks();
+        const auto nodes    = engine.listNodes();
+        const auto vr       = engine.validate();
+
+        std::string data = "{";
+        data += "\"projectPath\":\"" + jsonEscape(projectPath) + "\"";
+
+        // networks
+        data += ",\"networks\":[";
+        for (std::size_t i = 0; i < networks.size(); ++i) {
+            const auto& n = networks[i];
+            data += "{\"networkId\":\"" + jsonEscape(n.networkId) + "\"";
+            data += ",\"type\":\""      + std::string(nexussim::network::networkInterfaceTypeToString(n.type)) + "\"";
+            data += ",\"cidr\":\""      + jsonEscape(n.cidr)    + "\"";
+            data += ",\"gateway\":\""   + jsonEscape(n.gateway) + "\"}";
+            if (i + 1 < networks.size()) data += ",";
+        }
+        data += "]";
+
+        // nodes
+        data += ",\"nodes\":[";
+        for (std::size_t i = 0; i < nodes.size(); ++i) {
+            const auto& nd = nodes[i];
+            data += "{\"instanceId\":\"" + jsonEscape(nd.instanceId) + "\"";
+            data += ",\"role\":\""        + std::string(nexussim::network::networkNodeRoleToString(nd.role)) + "\"";
+            data += ",\"interfaces\":[";
+            for (std::size_t j = 0; j < nd.interfaces.size(); ++j) {
+                const auto& iface = nd.interfaces[j];
+                data += "{\"name\":\""      + jsonEscape(iface.name)      + "\"";
+                data += ",\"networkId\":\"" + jsonEscape(iface.networkId) + "\"";
+                data += ",\"ip\":\""        + jsonEscape(iface.ip)        + "\"}";
+                if (j + 1 < nd.interfaces.size()) data += ",";
+            }
+            data += "]}";
+            if (i + 1 < nodes.size()) data += ",";
+        }
+        data += "]";
+
+        // validation
+        data += ",\"validation\":{";
+        data += "\"valid\":" + std::string(vr.valid ? "true" : "false");
+        data += ",\"diagnostics\":[";
+        for (std::size_t i = 0; i < vr.diagnostics.size(); ++i) {
+            const auto& d = vr.diagnostics[i];
+            data += "{\"severity\":\"" + std::string(nexussim::network::networkDiagSeverityToString(d.severity)) + "\"";
+            data += ",\"sourceEngine\":\"NetworkEngine\"";
+            data += ",\"code\":\""    + jsonEscape(d.code)    + "\"";
+            data += ",\"message\":\"" + jsonEscape(d.message) + "\"";
+            if (!d.reason.empty())      data += ",\"reason\":\""       + jsonEscape(d.reason)      + "\"";
+            if (!d.suggestedFix.empty()) data += ",\"suggestedFix\":\"" + jsonEscape(d.suggestedFix) + "\"";
+            data += "}";
+            if (i + 1 < vr.diagnostics.size()) data += ",";
+        }
+        data += "]}";
+
+        data += "}";
+        printJsonResult(true, "network-topology", data);
+        return 0;
+    }
+
     if (!lr.success) {
         std::cerr << "Error [" << lr.errorCode << "]: " << lr.errorMessage << "\n";
         return 1;
@@ -1559,17 +1836,17 @@ int main(int argc, char* argv[]) {
     }
     if (arg == "create-project") {
       if (argc < 4) {
-        std::cerr << "Usage: nexussim_daemon create-project <parent-dir> <name>\n";
+        std::cerr << "Usage: nexussim_daemon create-project <parent-dir> <name> [--json]\n";
         return 1;
       }
-      return cmdCreateProject(argv[2], argv[3]);
+      return cmdCreateProject(argv[2], argv[3], jsonMode);
     }
     if (arg == "open-project") {
       if (argc < 3) {
-        std::cerr << "Usage: nexussim_daemon open-project <project-path>\n";
+        std::cerr << "Usage: nexussim_daemon open-project <project-path> [--json]\n";
         return 1;
       }
-      return cmdOpenProject(argv[2]);
+      return cmdOpenProject(argv[2], jsonMode);
     }
     if (arg == "validate-project") {
       if (argc < 3) {
@@ -1706,10 +1983,10 @@ int main(int argc, char* argv[]) {
     }
     if (arg == "runtime-snapshot") {
       if (argc < 3) {
-        std::cerr << "Usage: nexussim_daemon runtime-snapshot <project-path>\n";
+        std::cerr << "Usage: nexussim_daemon runtime-snapshot <project-path> [--json]\n";
         return 1;
       }
-      return cmdRuntimeSnapshot(argv[2]);
+      return cmdRuntimeSnapshot(argv[2], jsonMode);
     }
     if (arg == "runtime-tick") {
       if (argc < 4) {
@@ -1727,10 +2004,10 @@ int main(int argc, char* argv[]) {
     }
     if (arg == "network-topology") {
       if (argc < 3) {
-        std::cerr << "Usage: nexussim_daemon network-topology <project-path>\n";
+        std::cerr << "Usage: nexussim_daemon network-topology <project-path> [--json]\n";
         return 1;
       }
-      return cmdNetworkTopology(argv[2]);
+      return cmdNetworkTopology(argv[2], jsonMode);
     }
     if (arg == "network-path") {
       if (argc < 5) {

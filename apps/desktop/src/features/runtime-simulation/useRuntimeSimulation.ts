@@ -91,7 +91,16 @@ export function useRuntimeSimulation(): UseRuntimeSimulationResult {
       if (!mountedRef.current) return
       if (res.success && res.data) {
         setSnapshot((prev) => {
-          const merged = applyOverrides(res.data!.snapshot)
+          const d = res.data!
+          const snap = {
+            state: d.state,
+            currentTick: d.currentTick,
+            elapsedMs: d.elapsedMs,
+            components: d.components,
+            diagnostics: d.diagnostics,
+            recentEvents: d.recentEvents,
+          }
+          const merged = applyOverrides(snap)
           if (prev?.state === 'Stopped' || prev?.state === 'Error') return prev
           return merged
         })

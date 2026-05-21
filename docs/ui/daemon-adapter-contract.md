@@ -79,14 +79,96 @@ Callers must check `result.success` before using `result.data`. Null data with `
 
 These commands emit a `DaemonResult` JSON envelope when called with `--json`. The client parses and returns the envelope directly:
 
-| Command | TypeScript function |
-|---|---|
-| `--health` | `daemonHealth()` |
-| `--engines` | `daemonEngines()` |
-| `validate-project` | `validateProject(path)` |
-| `validate-electrical` | `validateElectrical(path)` |
-| `validate-all` | `validateAll(path)` |
-| `diagnostics-summary` | `diagnosticsSummary(path)` |
+| Command | TypeScript function | Data type |
+|---|---|---|
+| `--health` | `daemonHealth()` | `DaemonHealth` |
+| `--engines` | `daemonEngines()` | `DaemonEnginesData` |
+| `create-project` | `createProject(parentDir, name)` | `CreateProjectData` |
+| `open-project` | `openProject(path)` | `OpenProjectData` |
+| `validate-project` | `validateProject(path)` | `ValidateProjectData` |
+| `validate-electrical` | `validateElectrical(path)` | `ValidateElectricalData` |
+| `validate-all` | `validateAll(path)` | `DiagnosticsSummaryData` |
+| `diagnostics-summary` | `diagnosticsSummary(path)` | `DiagnosticsSummaryData` |
+| `runtime-snapshot` | `runtimeSnapshot(path)` | `RuntimeSnapshotData` |
+| `network-topology` | `networkTopology(path)` | `NetworkTopologyData` |
+
+### JSON Shape: create-project
+
+```json
+{
+  "success": true,
+  "command": "create-project",
+  "data": {
+    "projectPath": "D:/Projects/SmartRobot",
+    "manifestPath": "D:/Projects/SmartRobot/nexus.project.json",
+    "project": {
+      "id": "uuid",
+      "name": "SmartRobot",
+      "version": "0.1.0",
+      "createdAt": "2026-01-01T00:00:00.000Z",
+      "modifiedAt": "2026-01-01T00:00:00.000Z"
+    },
+    "workspace": {
+      "hardwareDir": "...",
+      "physicalDir": "...",
+      "firmwareDir": "...",
+      "simulationDir": "...",
+      "componentsDir": "...",
+      "pluginsDir": "...",
+      "assetsDir": "..."
+    }
+  },
+  "errors": []
+}
+```
+
+Error codes: `INVALID_PROJECT_NAME`, `PROJECT_ALREADY_EXISTS`, `WORKSPACE_DIR_CREATE_FAILED`, `MANIFEST_WRITE_FAILED`.
+
+### JSON Shape: open-project
+
+Same as `create-project` data, plus:
+- `workspace` includes engine-specific file paths: `topologyFile`, `schematicFile`, `physicalLayoutFile`, `runtimeFile`, `diagnosticsFile`, `networkFile`, `localComponentsFile`, `enabledPluginsFile`.
+- `validation: { valid, errors[], warnings[] }` — result of `validateProject`.
+
+Error codes: `PROJECT_NOT_FOUND`, `MANIFEST_NOT_FOUND`, `MANIFEST_PARSE_FAILED`, `MANIFEST_VALIDATION_FAILED`.
+
+### JSON Shape: runtime-snapshot
+
+```json
+{
+  "data": {
+    "projectPath": "...",
+    "state": "not_started",
+    "currentTick": 0,
+    "elapsedMs": 0.0,
+    "components": [...],
+    "nets": [],
+    "recentEvents": [],
+    "diagnostics": []
+  }
+}
+```
+
+Missing `runtime.json` is not an error — defaults to an empty snapshot at `not_started`. Error codes: `PROJECT_NOT_FOUND`.
+
+### JSON Shape: network-topology
+
+```json
+{
+  "data": {
+    "projectPath": "...",
+    "networks": [
+      { "networkId": "robot-lan", "type": "wifi", "cidr": "192.168.10.0/24", "gateway": "192.168.10.1" }
+    ],
+    "nodes": [
+      { "instanceId": "router-1", "role": "router", "interfaces": [...] }
+    ],
+    "validation": { "valid": true, "diagnostics": [] }
+  }
+}
+```
+
+Missing `network.json` returns an empty topology, not an error.
 
 ---
 
@@ -94,7 +176,7 @@ These commands emit a `DaemonResult` JSON envelope when called with `--json`. Th
 
 Commands marked `@experimental` in `daemonCommands.ts` return human-readable text output from the daemon. In mock mode they return typed mock data; in live mode they return the raw stdout as `data: string`. These will be upgraded to JSON-native in a future daemon release.
 
-Current experimental commands include: `create-project`, `open-project`, `list-components`, `detect-firmware`, `runtime-start`, `runtime-snapshot`, and all network/plugin/MCP commands.
+Current experimental commands include: `list-components`, `detect-firmware`, `runtime-start`, and all plugin/MCP commands.
 
 ---
 

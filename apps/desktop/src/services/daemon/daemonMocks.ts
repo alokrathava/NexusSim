@@ -74,12 +74,25 @@ export function mockEngines(): DaemonEnginesData {
 // ── Project ──────────────────────────────────────────────────────────────────
 
 export function mockCreateProject(parentDir: string, name: string): CreateProjectData {
+  const projectPath = `${parentDir}/${name}`;
   return {
-    projectPath: `${parentDir}/${name}`,
-    manifest: {
+    projectPath,
+    manifestPath: `${projectPath}/nexus.project.json`,
+    project: {
       id: crypto.randomUUID(),
       name,
+      version: "0.1.0",
       createdAt: new Date().toISOString(),
+      modifiedAt: new Date().toISOString(),
+    },
+    workspace: {
+      hardwareDir:    `${projectPath}/hardware`,
+      physicalDir:    `${projectPath}/physical`,
+      firmwareDir:    `${projectPath}/firmware`,
+      simulationDir:  `${projectPath}/simulation`,
+      componentsDir:  `${projectPath}/components`,
+      pluginsDir:     `${projectPath}/plugins`,
+      assetsDir:      `${projectPath}/assets`,
     },
   };
 }
@@ -88,7 +101,32 @@ export function mockOpenProject(projectPath: string): OpenProjectData {
   const name = projectPath.split(/[\\/]/).pop() ?? "project";
   return {
     projectPath,
-    manifest: { id: crypto.randomUUID(), name, createdAt: "2026-01-01T00:00:00.000Z" },
+    manifestPath: `${projectPath}/nexus.project.json`,
+    project: {
+      id: crypto.randomUUID(),
+      name,
+      version: "0.1.0",
+      createdAt: "2026-01-01T00:00:00.000Z",
+      modifiedAt: new Date().toISOString(),
+    },
+    workspace: {
+      hardwareDir:        `${projectPath}/hardware`,
+      physicalDir:        `${projectPath}/physical`,
+      firmwareDir:        `${projectPath}/firmware`,
+      simulationDir:      `${projectPath}/simulation`,
+      componentsDir:      `${projectPath}/components`,
+      pluginsDir:         `${projectPath}/plugins`,
+      assetsDir:          `${projectPath}/assets`,
+      topologyFile:       `${projectPath}/hardware/topology.json`,
+      schematicFile:      `${projectPath}/hardware/schematic.json`,
+      physicalLayoutFile: `${projectPath}/physical/physical-layout.json`,
+      runtimeFile:        `${projectPath}/simulation/runtime.json`,
+      diagnosticsFile:    `${projectPath}/simulation/diagnostics.json`,
+      networkFile:        `${projectPath}/simulation/network.json`,
+      localComponentsFile:`${projectPath}/components/local-components.json`,
+      enabledPluginsFile: `${projectPath}/plugins/enabled-plugins.json`,
+    },
+    validation: { valid: true, errors: [], warnings: [] },
   };
 }
 
@@ -540,8 +578,15 @@ export function mockRuntimeStart(): RuntimeStartData {
   return { snapshot: { ...BASE_SNAPSHOT, state: "Running", currentTick: 1, elapsedMs: 10 } };
 }
 
-export function mockRuntimeSnapshot(): RuntimeSnapshotData {
-  return { snapshot: { ...BASE_SNAPSHOT, state: "NotStarted" } };
+export function mockRuntimeSnapshot(projectPath: string): RuntimeSnapshotData {
+  return {
+    projectPath,
+    nets: [],
+    ...BASE_SNAPSHOT,
+    state: "NotStarted",
+    currentTick: 0,
+    elapsedMs: 0,
+  };
 }
 
 export function mockRuntimeTick(ms: number): RuntimeTickData {
@@ -563,8 +608,9 @@ export function mockValidateNetwork(): ValidateNetworkData {
   return { diagnostics: [] };
 }
 
-export function mockNetworkTopology(): NetworkTopologyData {
+export function mockNetworkTopology(projectPath: string): NetworkTopologyData {
   return {
+    projectPath,
     networks: [
       { networkId: "net_wifi", type: "wifi", cidr: "192.168.1.0/24", gateway: "192.168.1.1" },
     ],
@@ -580,6 +626,7 @@ export function mockNetworkTopology(): NetworkTopologyData {
         interfaces: [{ name: "wlan0", networkId: "net_wifi", ip: "192.168.1.20" }],
       },
     ],
+    validation: { valid: true, diagnostics: [] },
   };
 }
 
