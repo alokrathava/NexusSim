@@ -6,6 +6,7 @@ import {
 } from 'lucide-react'
 import { useRuntimeSimulation } from './useRuntimeSimulation'
 import type { ComponentRuntimeState, RuntimeState } from './useRuntimeSimulation'
+import { useProjectStore } from '@/stores/project-store'
 
 // ── State badge ────────────────────────────────────────────────────────────
 
@@ -295,11 +296,12 @@ function InjectionControls({
 // ── Main editor ────────────────────────────────────────────────────────────
 
 export function RuntimeSimulationEditor() {
+  const activeProjectPath = useProjectStore((s) => s.activeProjectPath)
   const {
     snapshot, state, loading, error,
     start, pause, resume, stop, tick, reset,
     setUltrasonicDistance, pressButton, releaseButton, injectServoAngle,
-  } = useRuntimeSimulation()
+  } = useRuntimeSimulation(activeProjectPath)
 
   const isRunning = state === 'Running'
   const isPaused  = state === 'Paused'

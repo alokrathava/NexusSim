@@ -1,0 +1,28 @@
+{
+  "id": "examples/iot-sensor-network",
+  "title": "IoT Sensor Network",
+  "description": "A multi-node battery-powered environmental sensor network with a Raspberry Pi gateway.",
+  "source": "@site/docs/examples/iot-sensor-network.md",
+  "sourceDirName": "examples",
+  "slug": "/examples/iot-sensor-network",
+  "permalink": "/examples/iot-sensor-network",
+  "draft": false,
+  "unlisted": false,
+  "editUrl": "https://github.com/nexussim/nexussim/tree/master/docs-site/docs/examples/iot-sensor-network.md",
+  "tags": [],
+  "version": "current",
+  "frontMatter": {
+    "id": "iot-sensor-network",
+    "title": "IoT Sensor Network",
+    "sidebar_label": "IoT Sensor Network"
+  },
+  "sidebar": "docs",
+  "previous": {
+    "title": "Jetson Orin Rover",
+    "permalink": "/examples/jetson-orin-rover"
+  },
+  "next": {
+    "title": "Code Mental Map",
+    "permalink": "/architecture/code-mental-map"
+  }
+}

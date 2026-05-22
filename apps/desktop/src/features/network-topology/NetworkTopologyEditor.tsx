@@ -1,7 +1,8 @@
-import { Network, Wifi, Cpu, Camera, Server, Circle, Route, AlertTriangle, Info, CheckCircle2 } from 'lucide-react'
+import { Network, Wifi, Cpu, Camera, Server, Circle, Route, AlertTriangle, Info, CheckCircle2, Loader2, AlertCircle } from 'lucide-react'
 import { clsx } from 'clsx'
 import { useNetworkTopology } from './useNetworkTopology'
 import type { NetNode, NodeKind } from './useNetworkTopology'
+import { useProjectStore } from '@/stores/project-store'
 
 // ── Layout engine ──────────────────────────────────────────────────────────
 
@@ -176,6 +177,7 @@ function SvgNode({
 // ── Main editor ────────────────────────────────────────────────────────────
 
 export function NetworkTopologyEditor() {
+  const activeProjectPath = useProjectStore((s) => s.activeProjectPath)
   const {
     nodes,
     validations,
@@ -187,7 +189,10 @@ export function NetworkTopologyEditor() {
     setToId,
     pathResult,
     resolvePath,
-  } = useNetworkTopology()
+    loading,
+    error,
+    reload,
+  } = useNetworkTopology(activeProjectPath)
 
   const positions = computeLayout(nodes)
   const depth = maxDepth(nodes)
@@ -250,7 +255,36 @@ export function NetworkTopologyEditor() {
         )}
       </div>
 
+      {/* ── Loading / error / empty states ───────────────────────────────── */}
+      {loading && (
+        <div className="flex-1 flex items-center justify-center text-nx-muted gap-2">
+          <Loader2 size={14} className="animate-spin" />
+          <span className="text-xs">Loading network topology…</span>
+        </div>
+      )}
+
+      {!loading && error && (
+        <div className="flex-1 flex flex-col items-center justify-center text-nx-error gap-2">
+          <AlertCircle size={20} />
+          <span className="text-xs">{error}</span>
+          <button onClick={reload} className="text-xs text-nx-blue hover:underline">Retry</button>
+        </div>
+      )}
+
+      {!loading && !error && nodes.length === 0 && (
+        <div className="flex-1 flex flex-col items-center justify-center text-nx-muted gap-3">
+          <Network size={28} className="text-nx-border" />
+          <div className="text-center">
+            <p className="text-sm font-medium">No network topology configured</p>
+            <p className="text-xs mt-1 text-nx-muted">
+              Add network nodes to your project to see the topology here.
+            </p>
+          </div>
+        </div>
+      )}
+
       {/* ── SVG canvas ───────────────────────────────────────────────────── */}
+      {!loading && !error && nodes.length > 0 && (
       <div className="flex-1 overflow-auto relative">
         <div
           className="absolute inset-0 opacity-[0.03]"
@@ -309,39 +343,44 @@ export function NetworkTopologyEditor() {
           })}
         </svg>
       </div>
+      )}
 
       {/* ── Validation bar ───────────────────────────────────────────────── */}
-      <div className="shrink-0 border-t border-nx-border bg-nx-panel">
-        {validations.map((v) => (
-          <div
-            key={v.id}
-            className={clsx(
-              'flex items-start gap-2 px-3 py-1.5 text-[11px] border-b border-nx-border/50 last:border-0',
-              v.severity === 'error'   && 'text-nx-error',
-              v.severity === 'warning' && 'text-nx-warning',
-              v.severity === 'info'    && 'text-nx-muted',
+      {!loading && !error && nodes.length > 0 && (
+        <>
+          <div className="shrink-0 border-t border-nx-border bg-nx-panel">
+            {validations.map((v) => (
+              <div
+                key={v.id}
+                className={clsx(
+                  'flex items-start gap-2 px-3 py-1.5 text-[11px] border-b border-nx-border/50 last:border-0',
+                  v.severity === 'error'   && 'text-nx-error',
+                  v.severity === 'warning' && 'text-nx-warning',
+                  v.severity === 'info'    && 'text-nx-muted',
+                )}
+              >
+                {v.severity === 'error'   && <AlertTriangle size={11} className="shrink-0 mt-0.5" />}
+                {v.severity === 'warning' && <AlertTriangle size={11} className="shrink-0 mt-0.5" />}
+                {v.severity === 'info'    && <Info          size={11} className="shrink-0 mt-0.5" />}
+                <span>{v.message}</span>
+              </div>
+            ))}
+            {validations.length === 0 && (
+              <div className="flex items-center gap-2 px-3 py-1.5 text-[11px] text-nx-success">
+                <CheckCircle2 size={11} />
+                <span>Network validation passed.</span>
+              </div>
             )}
-          >
-            {v.severity === 'error'   && <AlertTriangle size={11} className="shrink-0 mt-0.5" />}
-            {v.severity === 'warning' && <AlertTriangle size={11} className="shrink-0 mt-0.5" />}
-            {v.severity === 'info'    && <Info          size={11} className="shrink-0 mt-0.5" />}
-            <span>{v.message}</span>
           </div>
-        ))}
-        {validations.length === 0 && (
-          <div className="flex items-center gap-2 px-3 py-1.5 text-[11px] text-nx-success">
-            <CheckCircle2 size={11} />
-            <span>Network validation passed.</span>
-          </div>
-        )}
-      </div>
 
-      {/* ── Status bar ───────────────────────────────────────────────────── */}
-      <div className="flex items-center gap-4 px-3 h-6 border-t border-nx-border shrink-0 bg-nx-panel text-[10px]">
-        <span className="text-nx-muted">{nodes.length} nodes · 1 network</span>
-        <div className="flex-1" />
-        <span className="text-nx-muted opacity-50">Virtual network from C++ NetworkEngine</span>
-      </div>
+          {/* ── Status bar ───────────────────────────────────────────────────── */}
+          <div className="flex items-center gap-4 px-3 h-6 border-t border-nx-border shrink-0 bg-nx-panel text-[10px]">
+            <span className="text-nx-muted">{nodes.length} nodes</span>
+            <div className="flex-1" />
+            <span className="text-nx-muted opacity-50">Virtual network from C++ NetworkEngine</span>
+          </div>
+        </>
+      )}
     </div>
   )
 }

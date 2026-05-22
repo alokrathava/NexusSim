@@ -1,4 +1,4 @@
-import { Puzzle, Search, CheckCircle2, XCircle, AlertCircle, HelpCircle, Package } from 'lucide-react'
+import { Puzzle, Search, CheckCircle2, XCircle, AlertCircle, HelpCircle, Package, Loader2 } from 'lucide-react'
 import { clsx } from 'clsx'
 import { usePlugins } from './usePlugins'
 import type { Plugin, PluginStatus, CompatStatus, ContribType } from './usePlugins'
@@ -126,10 +126,48 @@ function PluginDetail({ plugin }: { plugin: Plugin }) {
 }
 
 export function PluginManagerPanel() {
-  const { plugins, allPlugins, selectedId, setSelectedId, selectedPlugin, search, setSearch, togglePlugin } =
+  const { plugins, allPlugins, loading, error, noProject, selectedId, setSelectedId, selectedPlugin, search, setSearch, togglePlugin } =
     usePlugins()
 
   const enabledCount = allPlugins.filter((p) => p.status === 'enabled').length
+
+  function renderList() {
+    if (loading) {
+      return (
+        <div className="flex items-center justify-center gap-2 py-8 text-xs text-nx-muted">
+          <Loader2 size={12} className="animate-spin" /> Loading…
+        </div>
+      )
+    }
+    if (error) {
+      return (
+        <div className="px-3 py-4 text-xs text-nx-error text-center">{error}</div>
+      )
+    }
+    if (noProject) {
+      return (
+        <p className="px-3 py-4 text-xs text-nx-muted text-center">
+          Open a project to view installed plugins.
+        </p>
+      )
+    }
+    if (plugins.length === 0) {
+      return (
+        <p className="px-3 py-4 text-xs text-nx-muted text-center">
+          {search ? 'No plugins match.' : 'No plugins installed.'}
+        </p>
+      )
+    }
+    return plugins.map((p) => (
+      <PluginRow
+        key={p.id}
+        plugin={p}
+        selected={selectedId === p.id}
+        onSelect={() => setSelectedId(p.id)}
+        onToggle={() => togglePlugin(p.id)}
+      />
+    ))
+  }
 
   return (
     <div className="flex flex-col h-full overflow-hidden">
@@ -139,7 +177,9 @@ export function PluginManagerPanel() {
         <span className="text-xs font-semibold text-nx-text-2 uppercase tracking-wider flex-1">
           Plugins
         </span>
-        <span className="text-[10px] text-nx-muted">{enabledCount}/{allPlugins.length}</span>
+        {!noProject && (
+          <span className="text-[10px] text-nx-muted">{enabledCount}/{allPlugins.length}</span>
+        )}
       </div>
 
       {/* Search */}
@@ -157,21 +197,7 @@ export function PluginManagerPanel() {
       </div>
 
       {/* Plugin list */}
-      <div className="flex-1 overflow-y-auto">
-        {plugins.length === 0 ? (
-          <p className="px-3 py-4 text-xs text-nx-muted text-center">No plugins match.</p>
-        ) : (
-          plugins.map((p) => (
-            <PluginRow
-              key={p.id}
-              plugin={p}
-              selected={selectedId === p.id}
-              onSelect={() => setSelectedId(p.id)}
-              onToggle={() => togglePlugin(p.id)}
-            />
-          ))
-        )}
-      </div>
+      <div className="flex-1 overflow-y-auto">{renderList()}</div>
 
       {/* Selected plugin detail */}
       {selectedPlugin && <PluginDetail plugin={selectedPlugin} />}

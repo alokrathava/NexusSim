@@ -7,6 +7,7 @@ import {
 import { useProblems } from './useProblems'
 import type { ProblemFilter } from './useProblems'
 import type { Diagnostic, DiagnosticSeverity } from '@/services/daemon/daemonTypes'
+import { useProjectStore } from '@/stores/project-store'
 
 // ── Severity metadata ──────────────────────────────────────────────────────
 
@@ -204,10 +205,11 @@ function ProblemRow({ problem }: { problem: Diagnostic }) {
 // ── Main panel ─────────────────────────────────────────────────────────────
 
 export function ProblemsPanel() {
+  const activeProjectPath = useProjectStore((s) => s.activeProjectPath)
   const {
     summary, filter, setFilter, search, setSearch,
     loading, error, reload, clearAll, visibleProblems, problems,
-  } = useProblems()
+  } = useProblems(activeProjectPath)
 
   const counts = {
     all:     problems.length,

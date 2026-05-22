@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import * as cmds from '@/services/daemon/daemonCommands'
+import { readProjectTree, readProjectFile } from '@/services/tauriNative'
+import type { FsNode } from '@/services/tauriNative'
 import type { FirmwareTarget, FirmwareDiagnostic } from '@/services/daemon/daemonTypes'
 
 export type TokType = 'preprocessor' | 'comment' | 'string' | 'keyword' | 'builtin' | 'number' | 'plain'
@@ -19,6 +21,7 @@ export type FileLang = 'cpp' | 'ini' | 'text'
 
 export interface FirmwareFile {
   name: string
+  relativePath: string
   lang: FileLang
   content: string
 }
@@ -35,86 +38,37 @@ export interface UseFirmwareResult {
   activeFile: string
   setActiveFile: (name: string) => void
   loading: boolean
+  firmwareAvailable: boolean
   runBuild: () => void
 }
 
-// ── Mock firmware files ────────────────────────────────────────────────────
+// ── Language detection ──────────────────────────────────────────────────────
 
-const FIRMWARE_FILES: FirmwareFile[] = [
-  {
-    name: 'src/main.cpp',
-    lang: 'cpp',
-    content: `#include <Arduino.h>
-#include <Servo.h>
-#include <NewPing.h>
-
-#define TRIG_PIN      5
-#define ECHO_PIN     18
-#define SERVO_PIN    13
-#define LED_PIN       2
-#define MAX_DIST_CM 200
-
-Servo gate;
-NewPing sonar(TRIG_PIN, ECHO_PIN, MAX_DIST_CM);
-
-void setup() {
-  Serial.begin(115200);
-  gate.attach(SERVO_PIN);
-  gate.write(0);
-  pinMode(LED_PIN, OUTPUT);
-  Serial.println("ESP32 Distance Gate ready.");
+const FIRMWARE_EXTS: Record<string, FileLang> = {
+  cpp: 'cpp', c: 'cpp', h: 'cpp', hpp: 'cpp', ino: 'cpp',
+  ini: 'ini',
+  py: 'text', s: 'text', txt: 'text',
 }
 
-void loop() {
-  unsigned int dist = sonar.ping_cm();
-  Serial.print("Distance: ");
-  Serial.print(dist);
-  Serial.println(" cm");
+function langFromName(name: string): FileLang {
+  const ext = name.split('.').pop()?.toLowerCase() ?? ''
+  return FIRMWARE_EXTS[ext] ?? 'text'
+}
 
-  if (dist > 0 && dist < 30) {
-    gate.write(90);
-    digitalWrite(LED_PIN, HIGH);
-  } else {
-    gate.write(0);
-    digitalWrite(LED_PIN, LOW);
+function isFirmwareFile(name: string): boolean {
+  const ext = name.split('.').pop()?.toLowerCase() ?? ''
+  return ext in FIRMWARE_EXTS || name.toLowerCase() === 'cmakelists.txt'
+}
+
+function collectFirmwarePaths(node: FsNode, paths: string[] = []): string[] {
+  if (node.kind === 'file' && isFirmwareFile(node.name)) {
+    paths.push(node.relativePath)
   }
-
-  delay(100);
+  for (const child of node.children) {
+    collectFirmwarePaths(child, paths)
+  }
+  return paths
 }
-`,
-  },
-  {
-    name: 'platformio.ini',
-    lang: 'ini',
-    content: `[env:esp32dev]
-platform  = espressif32
-board     = esp32dev
-framework = arduino
-
-lib_deps =
-  mikalhart/NewPing@^1.9.7
-  madhephaestus/ESP32Servo@^0.13.0
-
-monitor_speed = 115200
-`,
-  },
-]
-
-// Static inline diagnostics tied to the mock code above
-const INLINE_DIAGS: InlineDiagnostic[] = [
-  {
-    line: 6,
-    severity: 'warning',
-    message: 'HC-SR04 ECHO outputs 5V but ESP32 GPIO 18 is 3.3V tolerant. Add a voltage divider or logic level shifter.',
-    code: 'ELEC_VOLTAGE_MISMATCH',
-  },
-  {
-    line: 16,
-    severity: 'info',
-    message: 'Servo powered from ESP32 3.3V rail. SG90 recommends 4.8–6V. Consider a dedicated 5V rail.',
-    code: 'POWER_SERVO_RAIL',
-  },
-]
 
 // ── Hook ───────────────────────────────────────────────────────────────────
 
@@ -124,25 +78,100 @@ export function useFirmware(projectPath: string): UseFirmwareResult {
   const [buildStatus, setBuildStatus] = useState<BuildStatus>('idle')
   const [buildOutput, setBuildOutput] = useState('')
   const [buildDiagnostics, setBuildDiagnostics] = useState<FirmwareDiagnostic[]>([])
-  const [activeFile, setActiveFile] = useState(FIRMWARE_FILES[0].name)
+  const [files, setFiles] = useState<FirmwareFile[]>([])
+  const [activeFile, setActiveFile] = useState('')
   const [loading, setLoading] = useState(true)
+  const [firmwareAvailable, setFirmwareAvailable] = useState(false)
   const seqRef = useRef(0)
 
   useEffect(() => {
+    if (!projectPath) {
+      setLoading(false)
+      setFirmwareAvailable(false)
+      return
+    }
+
     let cancelled = false
     const seq = ++seqRef.current
+
     void (async () => {
       setLoading(true)
-      const res = await cmds.firmwareTargets(projectPath)
+      setFiles([])
+      setFirmwareAvailable(false)
+
+      const [targetsRes, treeResult] = await Promise.all([
+        cmds.firmwareTargets(projectPath),
+        readProjectTree(projectPath),
+      ])
+
       if (cancelled || seq !== seqRef.current) return
-      if (res.success && res.data?.targets.length) {
-        setTargets(res.data.targets)
-        setSelectedTargetId(res.data.targets[0].targetId)
+
+      // Wire firmware targets from daemon
+      if (targetsRes.success && targetsRes.data?.targets.length) {
+        setTargets(targetsRes.data.targets)
+        setSelectedTargetId(targetsRes.data.targets[0].targetId)
+      } else {
+        setTargets([])
       }
-      setLoading(false)
+
+      // Enumerate real firmware files from project tree
+      if (treeResult) {
+        const firmwareDir = treeResult.children.find(
+          (n) => n.kind === 'dir' && n.name.toLowerCase() === 'firmware',
+        )
+        const rootFirmwarePaths: string[] = []
+
+        if (firmwareDir) {
+          collectFirmwarePaths(firmwareDir, rootFirmwarePaths)
+        }
+
+        // Also pick up root-level config files (platformio.ini, CMakeLists.txt)
+        for (const child of treeResult.children) {
+          if (child.kind === 'file' && isFirmwareFile(child.name)) {
+            rootFirmwarePaths.push(child.relativePath)
+          }
+        }
+
+        if (rootFirmwarePaths.length > 0) {
+          setFirmwareAvailable(true)
+          // Load the first file eagerly; others load on demand
+          const firstPath = rootFirmwarePaths[0]
+          const firstContent = await readProjectFile(projectPath, firstPath)
+
+          if (!cancelled && seq === seqRef.current) {
+            const loadedFiles: FirmwareFile[] = rootFirmwarePaths.map((rp) => ({
+              name: rp,
+              relativePath: rp,
+              lang: langFromName(rp),
+              content: rp === firstPath ? (firstContent ?? '') : '',
+            }))
+            setFiles(loadedFiles)
+            setActiveFile(firstPath)
+          }
+        } else {
+          setFirmwareAvailable(false)
+        }
+      }
+
+      if (!cancelled && seq === seqRef.current) {
+        setLoading(false)
+      }
     })()
+
     return () => { cancelled = true }
   }, [projectPath])
+
+  // Load file content on demand when user switches active file
+  const handleSetActiveFile = useCallback(async (name: string) => {
+    setActiveFile(name)
+    const existing = files.find((f) => f.name === name)
+    if (existing?.content) return // already loaded
+
+    const content = await readProjectFile(projectPath, name)
+    setFiles((prev) =>
+      prev.map((f) => f.name === name ? { ...f, content: content ?? '' } : f),
+    )
+  }, [files, projectPath])
 
   const runBuild = useCallback(() => {
     if (!selectedTargetId) return
@@ -150,7 +179,6 @@ export function useFirmware(projectPath: string): UseFirmwareResult {
     setBuildOutput('[nexussim] Starting build…\n')
     setBuildDiagnostics([])
     void (async () => {
-      await new Promise<void>((r) => setTimeout(r, 1200))
       const res = await cmds.buildFirmware(projectPath, selectedTargetId)
       if (res.success && res.data) {
         const hasErrors = res.data.diagnostics.some((d) => d.severity === 'error')
@@ -174,11 +202,12 @@ export function useFirmware(projectPath: string): UseFirmwareResult {
     buildStatus,
     buildOutput,
     buildDiagnostics,
-    inlineDiagnostics: INLINE_DIAGS,
-    files: FIRMWARE_FILES,
+    inlineDiagnostics: [],
+    files,
     activeFile,
-    setActiveFile,
+    setActiveFile: (name) => { void handleSetActiveFile(name) },
     loading,
+    firmwareAvailable,
     runBuild,
   }
 }

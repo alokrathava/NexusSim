@@ -1,0 +1,27 @@
+{
+  "id": "ide/empty-ide-state",
+  "title": "Empty IDE State",
+  "description": "When NexusSim starts without a project, the IDE shell is fully visible but the central editor area shows the Empty IDE State — an IntelliJ-style welcome panel.",
+  "source": "@site/docs/ide/empty-ide-state.md",
+  "sourceDirName": "ide",
+  "slug": "/ide/empty-ide-state",
+  "permalink": "/ide/empty-ide-state",
+  "draft": false,
+  "unlisted": false,
+  "editUrl": "https://github.com/nexussim/nexussim/tree/master/docs-site/docs/ide/empty-ide-state.md",
+  "tags": [],
+  "version": "current",
+  "frontMatter": {
+    "id": "empty-ide-state",
+    "title": "Empty IDE State"
+  },
+  "sidebar": "docs",
+  "previous": {
+    "title": "How to Use NexusSim",
+    "permalink": "/ide/how-to-use-nexussim"
+  },
+  "next": {
+    "title": "Graph & Diagram Views",
+    "permalink": "/ide/graph-and-diagram-views"
+  }
+}

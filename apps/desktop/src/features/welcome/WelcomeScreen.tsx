@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from 'react'
 import { openUrl } from '@/utils/openUrl'
+import { pickFolder, detectToolchains } from '@/services/tauriNative'
 import {
   PlusCircle,
   FolderOpen,
@@ -223,23 +224,13 @@ function LinkRow({ icon, label, href }: LinkRowProps) {
   )
 }
 
-// ── Mock toolchain detection ─────────────────────────────────────────────────
+// ── Main component ───────────────────────────────────────────────────────────
 
 interface ToolchainEntry {
   name: string
   variant: StatusVariant
   detail?: string
 }
-
-const MOCK_TOOLCHAINS: ToolchainEntry[] = [
-  { name: 'Git',          variant: 'ok',      detail: '2.47.0' },
-  { name: 'CMake',        variant: 'ok',      detail: '3.31.4' },
-  { name: 'PlatformIO',   variant: 'missing', detail: 'Not found' },
-  { name: 'Arduino CLI',  variant: 'missing', detail: 'Not found' },
-  { name: 'Python 3',     variant: 'ok',      detail: '3.12.3' },
-]
-
-// ── Main component ───────────────────────────────────────────────────────────
 
 export function WelcomeScreen() {
   const { recentProjects, openProject, removeRecentProject, clearRecentProjects } = useProjectStore()
@@ -248,14 +239,26 @@ export function WelcomeScreen() {
   const [engines, setEngines] = useState<DaemonEnginesData | null>(null)
   const [healthLoading, setHealthLoading] = useState(true)
   const [showWizard, setShowWizard] = useState(false)
+  const [toolchains, setToolchains] = useState<ToolchainEntry[]>([])
 
   useEffect(() => {
     let cancelled = false
     async function fetchStatus() {
-      const [healthRes, enginesRes] = await Promise.all([daemonHealth(), daemonEngines()])
+      const [healthRes, enginesRes, toolchainRes] = await Promise.all([
+        daemonHealth(),
+        daemonEngines(),
+        detectToolchains(),
+      ])
       if (cancelled) return
       if (healthRes.success && healthRes.data) setHealth(healthRes.data)
       if (enginesRes.success && enginesRes.data) setEngines(enginesRes.data)
+      if (toolchainRes) {
+        setToolchains(toolchainRes.map((tc) => ({
+          name: tc.displayName,
+          variant: tc.available ? 'ok' : 'missing',
+          detail: tc.available ? tc.version : 'Not found',
+        })))
+      }
       setHealthLoading(false)
     }
     void fetchStatus()
@@ -274,8 +277,12 @@ export function WelcomeScreen() {
   }, [])
 
   const handleOpenProject = useCallback(() => {
-    // TODO wire Tauri dialog.open() for file picker
-    openProject('D:/Projects/NexusSim/OpenedProject', 'Opened Project')
+    void (async () => {
+      const folder = await pickFolder()
+      if (!folder) return
+      const name = folder.replace(/\\/g, '/').split('/').pop() ?? 'Project'
+      openProject(folder, name)
+    })()
   }, [openProject])
 
   const handleImport = useCallback(() => {
@@ -288,20 +295,18 @@ export function WelcomeScreen() {
 
   const handleToolchainManager = useCallback(() => {
     // TODO navigate to Toolchain Manager panel inside IDEShell
-    openProject('__toolchain_manager__', 'Toolchain Manager')
-  }, [openProject])
+  }, [])
 
   const handleSettings = useCallback(() => {
     // TODO navigate to Settings panel inside IDEShell
-    openProject('__settings__', 'Settings')
-  }, [openProject])
+  }, [])
 
   const daemonOk = health?.status === 'ok'
   const readyEngines = engines?.engines.filter((e) => e.state === 'Ready').length ?? 0
   const totalEngines = engines?.engines.length ?? 16
   const daemonVersion = health?.version ?? engines?.daemon.version ?? '0.1.0'
 
-  const missingToolchains = MOCK_TOOLCHAINS.filter((t) => t.variant === 'missing')
+  const missingToolchains = toolchains.filter((t) => t.variant === 'missing')
 
   return (
     <div className="flex flex-col h-screen w-screen overflow-hidden bg-nx-bg text-nx-text select-none">
@@ -474,7 +479,7 @@ export function WelcomeScreen() {
             <h3 className="text-2xs font-semibold text-nx-muted uppercase tracking-widest mb-2">
               Toolchains
             </h3>
-            {MOCK_TOOLCHAINS.map((tc) => (
+            {(healthLoading && toolchains.length === 0 ? [] : toolchains).map((tc) => (
               <StatusRow key={tc.name} label={tc.name} variant={tc.variant} detail={tc.detail} />
             ))}
           </div>

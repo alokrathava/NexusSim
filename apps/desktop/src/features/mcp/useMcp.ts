@@ -1,4 +1,11 @@
-import { useState, useCallback } from 'react'
+import { useState, useEffect, useCallback } from 'react'
+import { mcpListTools, mcpListResources, mcpCall } from '@/services/daemon/daemonCommands'
+import type {
+  McpTool as DaemonMcpTool,
+  McpResource as DaemonMcpResource,
+  McpCallData,
+} from '@/services/daemon/daemonTypes'
+import { useProjectStore } from '@/stores/project-store'
 
 export type McpSafetyLevel = 'read-only' | 'mutating' | 'restricted'
 export type McpCategory = 'project' | 'simulation' | 'diagnostics' | 'registry' | 'ai'
@@ -19,124 +26,59 @@ export interface McpResource {
   contentType: 'application/json' | 'text/plain'
 }
 
-const MOCK_TOOLS: McpTool[] = [
-  {
-    name: 'getProjectMetadata',
-    description: 'Returns project name, version, component count, and open issue count.',
-    category: 'project',
-    safetyLevel: 'read-only',
-    callCount: 12,
-  },
-  {
-    name: 'getDiagnosticsSummary',
-    description: 'Returns all current problems with severity, category, and suggested fixes.',
-    category: 'diagnostics',
-    safetyLevel: 'read-only',
-    callCount: 7,
-  },
-  {
-    name: 'listComponents',
-    description: 'Returns all hardware component instances in the project graph.',
-    category: 'registry',
-    safetyLevel: 'read-only',
-    callCount: 3,
-  },
-  {
-    name: 'getHardwareGraph',
-    description: 'Returns the full hardware graph JSON including nodes and connections.',
-    category: 'project',
-    safetyLevel: 'read-only',
-    callCount: 5,
-  },
-  {
-    name: 'getSimulationState',
-    description: 'Returns the current simulation runtime state snapshot (GPIO, sensors, actuators).',
-    category: 'simulation',
-    safetyLevel: 'read-only',
-    callCount: 0,
-  },
-  {
-    name: 'callDaemonTool',
-    description: 'Invoke a named daemon tool with JSON input. Restricted to pre-approved tool list.',
-    category: 'ai',
-    safetyLevel: 'restricted',
-    callCount: 2,
-  },
-]
+// ── Mapping helpers ───────────────────────────────────────────────────────────
 
-const MOCK_RESOURCES: McpResource[] = [
-  {
-    uri: 'nexussim://project/metadata',
-    name: 'Project Metadata',
-    description: 'Current project name, id, version, created/updated dates.',
-    contentType: 'application/json',
-  },
-  {
-    uri: 'nexussim://project/hardware-graph',
-    name: 'Hardware Graph',
-    description: 'Full hardware graph with all nodes and connections.',
-    contentType: 'application/json',
-  },
-  {
-    uri: 'nexussim://diagnostics/summary',
-    name: 'Diagnostics Summary',
-    description: 'All current problems aggregated and structured.',
-    contentType: 'application/json',
-  },
-  {
-    uri: 'nexussim://components/list',
-    name: 'Component List',
-    description: 'All registered hardware component definitions.',
-    contentType: 'application/json',
-  },
-  {
-    uri: 'nexussim://simulation/state',
-    name: 'Simulation State',
-    description: 'Current GPIO, PWM, and sensor values.',
-    contentType: 'application/json',
-  },
-  {
-    uri: 'nexussim://network/topology',
-    name: 'Network Topology',
-    description: 'Virtual network nodes and their connections.',
-    contentType: 'application/json',
-  },
-]
-
-const MOCK_RESULTS: Record<string, object> = {
-  getProjectMetadata: {
-    name: 'ESP32 Smart Distance Gate',
-    version: '0.1.0',
-    components: 8,
-    openProblems: 3,
-  },
-  getDiagnosticsSummary: {
-    total: 3,
-    errors: 0,
-    warnings: 2,
-    infos: 1,
-  },
-  listComponents: {
-    count: 8,
-    components: ['ESP32', 'HC-SR04', 'SG90 Servo', 'LED', 'Button', 'Battery', 'Buck Converter', 'Chassis'],
-  },
-  getHardwareGraph: {
-    nodes: 8,
-    connections: 7,
-    hasCycles: false,
-    validationStatus: 'warning',
-  },
-  getSimulationState: {
-    running: false,
-    uptimeMs: 0,
-    gpio: {},
-    sensors: {},
-  },
+function inferCategory(name: string): McpCategory {
+  const n = name.toLowerCase()
+  if (n.includes('simulation') || n.includes('runtime') || n.includes('gpio') || n.includes('sensor')) return 'simulation'
+  if (n.includes('diagnostic') || n.includes('problem')) return 'diagnostics'
+  if (n.includes('component') || n.includes('registry')) return 'registry'
+  if (n.includes('ai') || n.includes('infer')) return 'ai'
+  return 'project'
 }
 
+function inferSafetyLevel(name: string): McpSafetyLevel {
+  const n = name.toLowerCase()
+  if (/^(set|write|create|update|delete|add)_/.test(n)) return 'mutating'
+  if (/^(build|run|execute|call)_/.test(n)) return 'restricted'
+  return 'read-only'
+}
+
+function nameFromUri(uri: string): string {
+  return uri
+    .replace('nexussim://', '')
+    .split('/')
+    .map((s) => s.charAt(0).toUpperCase() + s.slice(1).replace(/-/g, ' '))
+    .join(' / ')
+}
+
+function mapDaemonTool(t: DaemonMcpTool): McpTool {
+  return {
+    name: t.name,
+    description: t.description,
+    category: inferCategory(t.name),
+    safetyLevel: inferSafetyLevel(t.name),
+    callCount: 0,
+  }
+}
+
+function mapDaemonResource(r: DaemonMcpResource): McpResource {
+  return {
+    uri: r.uri,
+    name: nameFromUri(r.uri),
+    description: r.description,
+    contentType: 'application/json',
+  }
+}
+
+// ── Hook ─────────────────────────────────────────────────────────────────────
+
 export function useMcp() {
-  const [tools] = useState<McpTool[]>(MOCK_TOOLS)
-  const [resources] = useState<McpResource[]>(MOCK_RESOURCES)
+  const projectPath = useProjectStore((s) => s.activeProjectPath)
+  const [tools, setTools] = useState<McpTool[]>([])
+  const [resources, setResources] = useState<McpResource[]>([])
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState<string | null>(null)
   const [selectedTool, setSelectedTool] = useState<string | null>(null)
   const [callStatus, setCallStatus] = useState<McpCallStatus>('idle')
   const [callResult, setCallResult] = useState<string | null>(null)
@@ -145,6 +87,34 @@ export function useMcp() {
     commandExecutionBlocked: true,
     allowedCategories: ['project', 'simulation', 'diagnostics', 'registry'] as McpCategory[],
   })
+
+  useEffect(() => {
+    if (!projectPath) {
+      setTools([])
+      setResources([])
+      setError(null)
+      setLoading(false)
+      return
+    }
+
+    setLoading(true)
+    setError(null)
+
+    void Promise.all([
+      mcpListTools(projectPath),
+      mcpListResources(projectPath),
+    ]).then(([toolsRes, resourcesRes]) => {
+      if (toolsRes.success && toolsRes.data) {
+        setTools(toolsRes.data.tools.map(mapDaemonTool))
+      } else if (!toolsRes.success) {
+        setError(toolsRes.errors[0]?.message ?? 'Failed to load MCP tools.')
+      }
+      if (resourcesRes.success && resourcesRes.data) {
+        setResources(resourcesRes.data.resources.map(mapDaemonResource))
+      }
+      setLoading(false)
+    })
+  }, [projectPath])
 
   const callTool = useCallback(
     async (name: string) => {
@@ -159,18 +129,36 @@ export function useMcp() {
       setCallStatus('calling')
       setCallResult(null)
 
-      await new Promise<void>((r) => setTimeout(r, 600))
+      const res = await mcpCall(projectPath ?? '', name, '{}')
 
-      const result = MOCK_RESULTS[name] ?? { status: 'ok' }
-      setCallResult(JSON.stringify(result, null, 2))
-      setCallStatus('success')
+      if (res.success) {
+        // In mock/JSON mode res.data has a content field; in live text mode res.data is the raw string.
+        const raw = res.data as unknown
+        const content =
+          raw && typeof raw === 'object' && 'content' in raw
+            ? String((raw as McpCallData).content)
+            : String(raw ?? '')
+        let formatted = content
+        try { formatted = JSON.stringify(JSON.parse(content), null, 2) } catch { /* not JSON */ }
+        setCallResult(formatted)
+        setCallStatus('success')
+        setTools((prev) =>
+          prev.map((t) => (t.name === name ? { ...t, callCount: t.callCount + 1 } : t)),
+        )
+      } else {
+        setCallResult(res.errors[0]?.message ?? 'Tool call failed.')
+        setCallStatus('error')
+      }
     },
-    [tools],
+    [tools, projectPath],
   )
 
   return {
     tools,
     resources,
+    loading,
+    error,
+    noProject: !projectPath,
     selectedTool,
     setSelectedTool,
     callStatus,

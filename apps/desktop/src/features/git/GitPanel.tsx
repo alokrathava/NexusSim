@@ -1,6 +1,6 @@
 import {
   GitBranch, Plus, Minus, RotateCcw, GitCommit as GitCommitIcon,
-  ArrowUp, ArrowDown, CheckCircle2, Loader2, Circle,
+  ArrowUp, ArrowDown, CheckCircle2, Loader2, Circle, AlertTriangle,
 } from 'lucide-react'
 import { clsx } from 'clsx'
 import { useGit } from './useGit'
@@ -38,9 +38,30 @@ export function GitPanel() {
     stageAll,
     unstageAll,
     commit,
+    loading,
+    error,
   } = useGit()
 
   const ci = CI_CONFIG[ciStatus]
+
+  if (error) {
+    return (
+      <div className="flex-1 flex items-center justify-center p-6">
+        <div className="flex flex-col items-center gap-2 text-center max-w-xs">
+          <AlertTriangle size={20} className="text-nx-warning" />
+          <p className="text-xs text-nx-text-2">{error}</p>
+        </div>
+      </div>
+    )
+  }
+
+  if (loading) {
+    return (
+      <div className="flex-1 flex items-center justify-center">
+        <Loader2 size={16} className="animate-spin text-nx-muted" />
+      </div>
+    )
+  }
 
   return (
     <div className="flex-1 flex overflow-hidden">

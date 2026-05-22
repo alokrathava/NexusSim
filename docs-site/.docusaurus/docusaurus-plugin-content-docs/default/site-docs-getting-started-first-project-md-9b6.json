@@ -1,0 +1,28 @@
+{
+  "id": "getting-started/first-project",
+  "title": "Your First Project",
+  "description": "This guide walks through creating a complete NexusSim project from scratch using the ESP32 Smart Distance Gate — a simple robot gate controlled by an ultrasonic distance sensor.",
+  "source": "@site/docs/getting-started/first-project.md",
+  "sourceDirName": "getting-started",
+  "slug": "/getting-started/first-project",
+  "permalink": "/getting-started/first-project",
+  "draft": false,
+  "unlisted": false,
+  "editUrl": "https://github.com/nexussim/nexussim/tree/master/docs-site/docs/getting-started/first-project.md",
+  "tags": [],
+  "version": "current",
+  "frontMatter": {
+    "id": "first-project",
+    "title": "Your First Project",
+    "sidebar_label": "Your First Project"
+  },
+  "sidebar": "docs",
+  "previous": {
+    "title": "Install NexusSim",
+    "permalink": "/getting-started/install"
+  },
+  "next": {
+    "title": "Create a Project",
+    "permalink": "/getting-started/create-project"
+  }
+}

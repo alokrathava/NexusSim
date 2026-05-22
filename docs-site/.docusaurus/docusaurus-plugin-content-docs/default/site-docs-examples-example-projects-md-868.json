@@ -1,0 +1,28 @@
+{
+  "id": "examples/example-projects",
+  "title": "Example Projects",
+  "description": "NexusSim example projects demonstrate typical hardware design workflows. Each example covers a real-world hardware configuration with expected validation results and simulation behavior.",
+  "source": "@site/docs/examples/example-projects.md",
+  "sourceDirName": "examples",
+  "slug": "/examples/example-projects",
+  "permalink": "/examples/example-projects",
+  "draft": false,
+  "unlisted": false,
+  "editUrl": "https://github.com/nexussim/nexussim/tree/master/docs-site/docs/examples/example-projects.md",
+  "tags": [],
+  "version": "current",
+  "frontMatter": {
+    "id": "example-projects",
+    "title": "Example Projects",
+    "sidebar_label": "Example Projects"
+  },
+  "sidebar": "docs",
+  "previous": {
+    "title": "End-User Scenarios",
+    "permalink": "/ide/end-user-scenarios"
+  },
+  "next": {
+    "title": "RPi Camera Robot",
+    "permalink": "/examples/raspberry-pi-camera-robot"
+  }
+}

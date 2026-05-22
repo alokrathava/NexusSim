@@ -1,0 +1,27 @@
+{
+  "id": "getting-started/create-project",
+  "title": "Create a Project",
+  "description": "NexusSim projects are local folders managed by the C++ Project Engine.",
+  "source": "@site/docs/getting-started/create-project.md",
+  "sourceDirName": "getting-started",
+  "slug": "/getting-started/create-project",
+  "permalink": "/getting-started/create-project",
+  "draft": false,
+  "unlisted": false,
+  "editUrl": "https://github.com/nexussim/nexussim/tree/master/docs-site/docs/getting-started/create-project.md",
+  "tags": [],
+  "version": "current",
+  "frontMatter": {
+    "id": "create-project",
+    "title": "Create a Project"
+  },
+  "sidebar": "docs",
+  "previous": {
+    "title": "Your First Project",
+    "permalink": "/getting-started/first-project"
+  },
+  "next": {
+    "title": "Basic Workflow",
+    "permalink": "/getting-started/basic-workflow"
+  }
+}

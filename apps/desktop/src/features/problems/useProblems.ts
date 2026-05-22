@@ -24,9 +24,7 @@ function severityRank(s: DiagnosticSeverity): number {
   return SEVERITY_ORDER.indexOf(s)
 }
 
-const MOCK_PATH = ''
-
-export function useProblems(): ProblemsState {
+export function useProblems(projectPath: string | null): ProblemsState {
   const [problems, setProblems] = useState<Diagnostic[]>([])
   const [summary, setSummary] = useState<DiagnosticsSummaryData | null>(null)
   const [filter, setFilter] = useState<ProblemFilter>('all')
@@ -40,9 +38,10 @@ export function useProblems(): ProblemsState {
     setLoading(true)
     setError(null)
     try {
+      const path = projectPath ?? ''
       const [diagRes, sumRes] = await Promise.all([
-        cmds.diagnostics(MOCK_PATH),
-        cmds.diagnosticsSummary(MOCK_PATH),
+        cmds.diagnostics(path),
+        cmds.diagnosticsSummary(path),
       ])
       if (seq !== seqRef.current) return
 
@@ -58,13 +57,13 @@ export function useProblems(): ProblemsState {
       setError(String(err))
       setLoading(false)
     }
-  }, [])
+  }, [projectPath])
 
   useEffect(() => { void load() }, [load])
 
   const clearAll = useCallback(() => {
     void (async () => {
-      await cmds.clearDiagnostics(MOCK_PATH)
+      await cmds.clearDiagnostics(projectPath ?? '')
       setProblems([])
       setSummary(null)
     })()

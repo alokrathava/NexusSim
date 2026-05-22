@@ -2,6 +2,7 @@ import { Network, Wifi, Cpu, Camera, Server, Circle } from 'lucide-react'
 import { clsx } from 'clsx'
 import { useNetworkTopology } from './useNetworkTopology'
 import type { NodeKind, NetNode } from './useNetworkTopology'
+import { useProjectStore } from '@/stores/project-store'
 
 const KIND_ICON: Record<NodeKind, React.ReactNode> = {
   router: <Wifi   size={13} />,
@@ -73,8 +74,9 @@ function renderTree(
 }
 
 export function NetworkTopologyPanel() {
+  const projectPath = useProjectStore((s) => s.activeProjectPath)
   const { nodes, validations, selectedNodeId, setSelectedNodeId, selectedNode } =
-    useNetworkTopology()
+    useNetworkTopology(projectPath)
 
   const roots = nodes.filter((n) => n.parentId === null)
   const errCount  = validations.filter((v) => v.severity === 'error').length

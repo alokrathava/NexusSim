@@ -43,6 +43,9 @@ const JSON_NATIVE_COMMANDS = new Set([
   "diagnostics-summary",
   "runtime-snapshot",
   "network-topology",
+  "list-components",
+  "list-plugins",
+  "mcp-list-tools",
 ]);
 
 function getInvokeFn():
@@ -68,7 +71,7 @@ export function isTauriAvailable(): boolean {
  * - For JSON-native commands the daemon emits a DaemonResult envelope; we parse
  *   and return it directly.
  * - For all other commands (human-readable output) the daemon stdout is returned
- *   as `data: string`. These commands are marked experimental in daemonCommands.ts.
+ *   as `data: string`.
  *
  * Never concatenates shell strings — all args are passed as a discrete array to
  * the Rust `Command::new()` invocation in commands.rs.

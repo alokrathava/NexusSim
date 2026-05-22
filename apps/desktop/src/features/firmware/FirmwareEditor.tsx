@@ -6,8 +6,7 @@ import {
 import { clsx } from 'clsx'
 import { useFirmware, tokenizeCppLine, tokenizeIniLine } from './useFirmware'
 import type { Token, TokType, InlineDiagnostic, FileLang } from './useFirmware'
-
-const MOCK_PROJECT_PATH = ''
+import { useProjectStore } from '@/stores/project-store'
 
 // ── Token color map ────────────────────────────────────────────────────────
 
@@ -52,18 +51,19 @@ function SevIcon({ sev }: { sev: InlineDiagnostic['severity'] }) {
 // ── Main editor ────────────────────────────────────────────────────────────
 
 export function FirmwareEditor() {
+  const activeProjectPath = useProjectStore((s) => s.activeProjectPath)
   const {
     targets, selectedTargetId, setSelectedTargetId,
     buildStatus, buildOutput, buildDiagnostics, inlineDiagnostics,
     files, activeFile, setActiveFile,
-    loading, runBuild,
-  } = useFirmware(MOCK_PROJECT_PATH)
+    loading, firmwareAvailable, runBuild,
+  } = useFirmware(activeProjectPath ?? '')
 
   const [buildOpen, setBuildOpen] = useState(false)
   const [activeDiagLine, setActiveDiagLine] = useState<number | null>(null)
 
   const currentFile = files.find((f) => f.name === activeFile) ?? files[0]
-  const lines = currentFile.content.split('\n')
+  const lines = (currentFile?.content ?? '').split('\n')
 
   const diagByLine = new Map<number, InlineDiagnostic>()
   for (const d of inlineDiagnostics) diagByLine.set(d.line, d)
@@ -76,6 +76,29 @@ export function FirmwareEditor() {
   useEffect(() => {
     if (buildStatus !== 'idle') setBuildOpen(true)
   }, [buildStatus])
+
+  if (loading) {
+    return (
+      <div className="flex-1 flex items-center justify-center bg-nx-bg text-nx-muted gap-2">
+        <Loader2 size={14} className="animate-spin" />
+        <span className="text-xs">Loading firmware files…</span>
+      </div>
+    )
+  }
+
+  if (!firmwareAvailable || files.length === 0) {
+    return (
+      <div className="flex-1 flex flex-col items-center justify-center bg-nx-bg text-nx-muted gap-3">
+        <Code2 size={28} className="text-nx-border" />
+        <div className="text-center">
+          <p className="text-sm font-medium">No firmware files found</p>
+          <p className="text-xs mt-1 text-nx-muted max-w-xs">
+            Add firmware source files to the <span className="font-mono">firmware/</span> directory in your project, or create a <span className="font-mono">platformio.ini</span> at the project root.
+          </p>
+        </div>
+      </div>
+    )
+  }
 
   return (
     <div className="flex-1 flex flex-col min-h-0 bg-nx-bg">

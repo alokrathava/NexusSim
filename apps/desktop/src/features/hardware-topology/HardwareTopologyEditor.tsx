@@ -5,13 +5,12 @@ import {
 } from 'lucide-react'
 import { useHardwareTopology } from './useHardwareTopology'
 import { TopologyCanvas } from './TopologyCanvas'
-
-// In future: read from project store
-const MOCK_PROJECT_PATH = ''
+import { useProjectStore } from '@/stores/project-store'
 
 export function HardwareTopologyEditor() {
+  const activeProjectPath = useProjectStore((s) => s.activeProjectPath)
   const { nodes, edges, diagnosticCount, loading, error, reload } =
-    useHardwareTopology(MOCK_PROJECT_PATH)
+    useHardwareTopology(activeProjectPath)
 
   const [zoom, setZoom] = useState(1)
   const [pan, setPan] = useState({ x: 40, y: 40 })

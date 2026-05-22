@@ -1,0 +1,143 @@
+{
+  "docusaurus-plugin-content-docs": {
+    "default": {
+      "path": "/",
+      "versions": [
+        {
+          "name": "current",
+          "label": "Next",
+          "isLast": true,
+          "path": "/",
+          "mainDocId": "intro",
+          "docs": [
+            {
+              "id": "architecture/code-mental-map",
+              "path": "/architecture/code-mental-map",
+              "sidebar": "docs"
+            },
+            {
+              "id": "architecture/daemon-ui-flow",
+              "path": "/architecture/daemon-ui-flow",
+              "sidebar": "docs"
+            },
+            {
+              "id": "architecture/project-workspace",
+              "path": "/architecture/project-workspace",
+              "sidebar": "docs"
+            },
+            {
+              "id": "developer/adding-daemon-json-command",
+              "path": "/developer/adding-daemon-json-command",
+              "sidebar": "docs"
+            },
+            {
+              "id": "developer/local-development",
+              "path": "/developer/local-development",
+              "sidebar": "docs"
+            },
+            {
+              "id": "developer/mock-and-fixture-policy",
+              "path": "/developer/mock-and-fixture-policy",
+              "sidebar": "docs"
+            },
+            {
+              "id": "examples/example-projects",
+              "path": "/examples/example-projects",
+              "sidebar": "docs"
+            },
+            {
+              "id": "examples/iot-sensor-network",
+              "path": "/examples/iot-sensor-network",
+              "sidebar": "docs"
+            },
+            {
+              "id": "examples/jetson-orin-rover",
+              "path": "/examples/jetson-orin-rover",
+              "sidebar": "docs"
+            },
+            {
+              "id": "examples/raspberry-pi-camera-robot",
+              "path": "/examples/raspberry-pi-camera-robot",
+              "sidebar": "docs"
+            },
+            {
+              "id": "getting-started/basic-workflow",
+              "path": "/getting-started/basic-workflow",
+              "sidebar": "docs"
+            },
+            {
+              "id": "getting-started/create-project",
+              "path": "/getting-started/create-project",
+              "sidebar": "docs"
+            },
+            {
+              "id": "getting-started/first-project",
+              "path": "/getting-started/first-project",
+              "sidebar": "docs"
+            },
+            {
+              "id": "getting-started/install",
+              "path": "/getting-started/install",
+              "sidebar": "docs"
+            },
+            {
+              "id": "ide/empty-ide-state",
+              "path": "/ide/empty-ide-state",
+              "sidebar": "docs"
+            },
+            {
+              "id": "ide/end-user-scenarios",
+              "path": "/ide/end-user-scenarios",
+              "sidebar": "docs"
+            },
+            {
+              "id": "ide/graph-and-diagram-views",
+              "path": "/ide/graph-and-diagram-views",
+              "sidebar": "docs"
+            },
+            {
+              "id": "ide/how-to-use-nexussim",
+              "path": "/ide/how-to-use-nexussim",
+              "sidebar": "docs"
+            },
+            {
+              "id": "ide/problems-panel",
+              "path": "/ide/problems-panel",
+              "sidebar": "docs"
+            },
+            {
+              "id": "ide/project-explorer",
+              "path": "/ide/project-explorer",
+              "sidebar": "docs"
+            },
+            {
+              "id": "intro",
+              "path": "/",
+              "sidebar": "docs"
+            },
+            {
+              "id": "release/alpha-release",
+              "path": "/release/alpha-release",
+              "sidebar": "docs"
+            },
+            {
+              "id": "testing/testing-strategy",
+              "path": "/testing/testing-strategy",
+              "sidebar": "docs"
+            }
+          ],
+          "draftIds": [],
+          "sidebars": {
+            "docs": {
+              "link": {
+                "path": "/",
+                "label": "intro"
+              }
+            }
+          }
+        }
+      ],
+      "breadcrumbs": true
+    }
+  }
+}

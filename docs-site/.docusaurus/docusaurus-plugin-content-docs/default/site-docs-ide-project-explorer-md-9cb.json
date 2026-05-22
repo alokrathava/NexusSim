@@ -1,0 +1,27 @@
+{
+  "id": "ide/project-explorer",
+  "title": "Project Explorer",
+  "description": "The Project Explorer shows the workspace files for the active project.",
+  "source": "@site/docs/ide/project-explorer.md",
+  "sourceDirName": "ide",
+  "slug": "/ide/project-explorer",
+  "permalink": "/ide/project-explorer",
+  "draft": false,
+  "unlisted": false,
+  "editUrl": "https://github.com/nexussim/nexussim/tree/master/docs-site/docs/ide/project-explorer.md",
+  "tags": [],
+  "version": "current",
+  "frontMatter": {
+    "id": "project-explorer",
+    "title": "Project Explorer"
+  },
+  "sidebar": "docs",
+  "previous": {
+    "title": "Graph & Diagram Views",
+    "permalink": "/ide/graph-and-diagram-views"
+  },
+  "next": {
+    "title": "Problems Panel",
+    "permalink": "/ide/problems-panel"
+  }
+}

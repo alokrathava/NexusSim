@@ -1,0 +1,28 @@
+{
+  "id": "ide/graph-and-diagram-views",
+  "title": "Graph and Diagram Views",
+  "description": "NexusSim provides seven visualization views. Each view reads from a specific project file and/or daemon command.",
+  "source": "@site/docs/ide/graph-and-diagram-views.md",
+  "sourceDirName": "ide",
+  "slug": "/ide/graph-and-diagram-views",
+  "permalink": "/ide/graph-and-diagram-views",
+  "draft": false,
+  "unlisted": false,
+  "editUrl": "https://github.com/nexussim/nexussim/tree/master/docs-site/docs/ide/graph-and-diagram-views.md",
+  "tags": [],
+  "version": "current",
+  "frontMatter": {
+    "id": "graph-and-diagram-views",
+    "title": "Graph and Diagram Views",
+    "sidebar_label": "Graph & Diagram Views"
+  },
+  "sidebar": "docs",
+  "previous": {
+    "title": "Empty IDE State",
+    "permalink": "/ide/empty-ide-state"
+  },
+  "next": {
+    "title": "Project Explorer",
+    "permalink": "/ide/project-explorer"
+  }
+}

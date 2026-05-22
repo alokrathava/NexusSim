@@ -580,9 +580,22 @@ nexussim::registry::ComponentRegistryEngine loadRegistry(
 
 // --- Component registry commands ---
 
-int cmdListComponents(const std::string& registryPath) {
+int cmdListComponents(const std::string& registryPath, bool jsonMode) {
   const auto engine = loadRegistry(registryPath);
   const auto components = engine.listAllComponents();
+  if (jsonMode) {
+    std::string arr = "[";
+    for (std::size_t i = 0; i < components.size(); ++i) {
+      const auto& c = components[i];
+      if (i) arr += ",";
+      arr += "{\"id\":\""       + jsonEscape(c.id)       + "\""
+             ",\"name\":\""     + jsonEscape(c.name)     + "\""
+             ",\"category\":\"" + jsonEscape(c.category) + "\"}";
+    }
+    arr += "]";
+    printJsonResult(true, "list-components", "{\"components\":" + arr + "}");
+    return 0;
+  }
   std::cout << "Components (" << components.size() << "):\n";
   for (const auto& c : components) {
     std::cout << "  " << c.id << "  [" << c.category << "]  " << c.name
@@ -1571,26 +1584,69 @@ int cmdNetworkPath(const std::string& projectPath,
 
 // ── Plugin engine commands ────────────────────────────────────────────────────
 
-int cmdListPlugins(const std::string& projectPath) {
+int cmdListPlugins(const std::string& projectPath, bool jsonMode) {
     nexussim::plugin::PluginEngine engine;
     const auto lr = engine.loadProject(projectPath);
     if (!lr.success) {
+        if (jsonMode) {
+            printJsonResult(false, "list-plugins", "{}",
+                            {{"LOAD_FAILED", lr.errorMessage}});
+            return 1;
+        }
         std::cerr << "Error [" << lr.errorCode << "]: " << lr.errorMessage << "\n";
         return 1;
     }
+
+    const auto enabled    = engine.listEnabledPlugins();
+    const auto discovered = engine.listDiscoveredPlugins();
+
+    if (jsonMode) {
+        std::string pluginsArr = "[";
+        for (std::size_t i = 0; i < enabled.size(); ++i) {
+            const auto& ep = enabled[i];
+            if (i) pluginsArr += ",";
+            pluginsArr += "{\"pluginId\":\""  + jsonEscape(ep.pluginId)  + "\""
+                           ",\"enabled\":"    + (ep.enabled ? "true" : "false") +
+                           ",\"localPath\":\"" + jsonEscape(ep.localPath) + "\"";
+            for (const auto& m : discovered) {
+                if (m.pluginId == ep.pluginId) {
+                    pluginsArr += ",\"displayName\":\"" + jsonEscape(m.displayName) + "\""
+                                   ",\"version\":\""    + jsonEscape(m.version)     + "\""
+                                   ",\"publisher\":\""  + jsonEscape(m.publisher)   + "\"";
+                    break;
+                }
+            }
+            pluginsArr += "}";
+        }
+        pluginsArr += "]";
+
+        std::string diagsArr = "[";
+        for (std::size_t i = 0; i < lr.diagnostics.size(); ++i) {
+            const auto& d = lr.diagnostics[i];
+            if (i) diagsArr += ",";
+            diagsArr += "{\"severity\":\"" + std::string(nexussim::plugin::pluginDiagSeverityToString(d.severity)) + "\""
+                         ",\"code\":\""    + jsonEscape(d.code)    + "\""
+                         ",\"message\":\"" + jsonEscape(d.message) + "\"";
+            if (!d.reason.empty())      diagsArr += ",\"reason\":\""       + jsonEscape(d.reason)      + "\"";
+            if (!d.suggestedFix.empty()) diagsArr += ",\"suggestedFix\":\"" + jsonEscape(d.suggestedFix) + "\"";
+            diagsArr += "}";
+        }
+        diagsArr += "]";
+
+        printJsonResult(true, "list-plugins",
+                        "{\"plugins\":" + pluginsArr + ",\"diagnostics\":" + diagsArr + "}");
+        return 0;
+    }
+
     for (const auto& d : lr.diagnostics) {
         std::cerr << "  ["
                   << nexussim::plugin::pluginDiagSeverityToString(d.severity)
                   << "] " << d.code << ": " << d.message << "\n";
     }
-
-    const auto enabled = engine.listEnabledPlugins();
     if (enabled.empty()) {
         std::cout << "No plugins configured for: " << projectPath << "\n";
         return 0;
     }
-    const auto discovered = engine.listDiscoveredPlugins();
-
     std::cout << "Plugins (" << enabled.size() << "):\n";
     for (const auto& ep : enabled) {
         std::cout << "  " << ep.pluginId
@@ -1681,14 +1737,31 @@ int cmdValidatePlugins(const std::string& projectPath) {
 
 // ── MCP engine commands ───────────────────────────────────────────────────────
 
-int cmdMcpListTools(const std::string& projectPath) {
+int cmdMcpListTools(const std::string& projectPath, bool jsonMode) {
     nexussim::mcp::McpServerEngine engine;
     const auto lr = engine.loadProject(projectPath);
     if (!lr.success) {
+        if (jsonMode) {
+            printJsonResult(false, "mcp-list-tools", "{}",
+                            {{"LOAD_FAILED", lr.errorMessage}});
+            return 1;
+        }
         std::cerr << "Error [" << lr.errorCode << "]: " << lr.errorMessage << "\n";
         return 1;
     }
     const auto tools = engine.listTools();
+    if (jsonMode) {
+        std::string arr = "[";
+        for (std::size_t i = 0; i < tools.size(); ++i) {
+            const auto& t = tools[i];
+            if (i) arr += ",";
+            arr += "{\"name\":\""        + jsonEscape(t.name)        + "\""
+                    ",\"description\":\"" + jsonEscape(t.description) + "\"}";
+        }
+        arr += "]";
+        printJsonResult(true, "mcp-list-tools", "{\"tools\":" + arr + "}");
+        return 0;
+    }
     std::cout << "MCP tools (" << tools.size() << ") for: " << projectPath << "\n";
     for (const auto& t : tools) {
         std::cout << "  " << t.name << "\n"
@@ -1857,7 +1930,7 @@ int main(int argc, char* argv[]) {
     }
     if (arg == "list-components") {
       const std::string reg = parseFlag(argc, argv, "--registry");
-      return cmdListComponents(reg);
+      return cmdListComponents(reg, jsonMode);
     }
     if (arg == "search-components") {
       return cmdSearchComponents(argc, argv);
@@ -2018,10 +2091,10 @@ int main(int argc, char* argv[]) {
     }
     if (arg == "list-plugins") {
       if (argc < 3) {
-        std::cerr << "Usage: nexussim_daemon list-plugins <project-path>\n";
+        std::cerr << "Usage: nexussim_daemon list-plugins <project-path> [--json]\n";
         return 1;
       }
-      return cmdListPlugins(argv[2]);
+      return cmdListPlugins(argv[2], jsonMode);
     }
     if (arg == "discover-plugins") {
       if (argc < 3) {
@@ -2039,10 +2112,10 @@ int main(int argc, char* argv[]) {
     }
     if (arg == "mcp-list-tools") {
       if (argc < 3) {
-        std::cerr << "Usage: nexussim_daemon mcp-list-tools <project-path>\n";
+        std::cerr << "Usage: nexussim_daemon mcp-list-tools <project-path> [--json]\n";
         return 1;
       }
-      return cmdMcpListTools(argv[2]);
+      return cmdMcpListTools(argv[2], jsonMode);
     }
     if (arg == "mcp-list-resources") {
       if (argc < 3) {

@@ -1,0 +1,28 @@
+{
+  "id": "examples/jetson-orin-rover",
+  "title": "NVIDIA Jetson Orin Rover",
+  "description": "An autonomous AI-capable rover with depth sensing, LiDAR, IMU, and multi-channel wireless communication.",
+  "source": "@site/docs/examples/jetson-orin-rover.md",
+  "sourceDirName": "examples",
+  "slug": "/examples/jetson-orin-rover",
+  "permalink": "/examples/jetson-orin-rover",
+  "draft": false,
+  "unlisted": false,
+  "editUrl": "https://github.com/nexussim/nexussim/tree/master/docs-site/docs/examples/jetson-orin-rover.md",
+  "tags": [],
+  "version": "current",
+  "frontMatter": {
+    "id": "jetson-orin-rover",
+    "title": "NVIDIA Jetson Orin Rover",
+    "sidebar_label": "Jetson Orin Rover"
+  },
+  "sidebar": "docs",
+  "previous": {
+    "title": "RPi Camera Robot",
+    "permalink": "/examples/raspberry-pi-camera-robot"
+  },
+  "next": {
+    "title": "IoT Sensor Network",
+    "permalink": "/examples/iot-sensor-network"
+  }
+}

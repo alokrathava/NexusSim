@@ -8,16 +8,31 @@ const sidebars: SidebarsConfig = {
       label: 'Getting Started',
       items: [
         'getting-started/install',
+        'getting-started/first-project',
         'getting-started/create-project',
+        'getting-started/basic-workflow',
       ],
     },
     {
       type: 'category',
       label: 'IDE Guide',
       items: [
+        'ide/how-to-use-nexussim',
         'ide/empty-ide-state',
+        'ide/graph-and-diagram-views',
         'ide/project-explorer',
         'ide/problems-panel',
+        'ide/end-user-scenarios',
+      ],
+    },
+    {
+      type: 'category',
+      label: 'Examples',
+      items: [
+        'examples/example-projects',
+        'examples/raspberry-pi-camera-robot',
+        'examples/jetson-orin-rover',
+        'examples/iot-sensor-network',
       ],
     },
     {
@@ -35,6 +50,7 @@ const sidebars: SidebarsConfig = {
       items: [
         'developer/local-development',
         'developer/adding-daemon-json-command',
+        'developer/mock-and-fixture-policy',
       ],
     },
     {

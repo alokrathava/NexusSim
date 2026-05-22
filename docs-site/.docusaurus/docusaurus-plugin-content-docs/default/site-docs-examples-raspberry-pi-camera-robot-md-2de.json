@@ -1,0 +1,28 @@
+{
+  "id": "examples/raspberry-pi-camera-robot",
+  "title": "Raspberry Pi Camera Robot",
+  "description": "A wheeled mobile robot with camera vision, motor control, and wireless connectivity.",
+  "source": "@site/docs/examples/raspberry-pi-camera-robot.md",
+  "sourceDirName": "examples",
+  "slug": "/examples/raspberry-pi-camera-robot",
+  "permalink": "/examples/raspberry-pi-camera-robot",
+  "draft": false,
+  "unlisted": false,
+  "editUrl": "https://github.com/nexussim/nexussim/tree/master/docs-site/docs/examples/raspberry-pi-camera-robot.md",
+  "tags": [],
+  "version": "current",
+  "frontMatter": {
+    "id": "raspberry-pi-camera-robot",
+    "title": "Raspberry Pi Camera Robot",
+    "sidebar_label": "RPi Camera Robot"
+  },
+  "sidebar": "docs",
+  "previous": {
+    "title": "Example Projects",
+    "permalink": "/examples/example-projects"
+  },
+  "next": {
+    "title": "Jetson Orin Rover",
+    "permalink": "/examples/jetson-orin-rover"
+  }
+}

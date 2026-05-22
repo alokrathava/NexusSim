@@ -1,17 +1,18 @@
 import { useState, useEffect, useRef, useCallback } from 'react'
 import {
   ChevronRight, ChevronDown,
-  FolderOpen, Folder,
+  FolderOpen, Folder, File,
   FileJson2, FileCode2,
   CircuitBoard, Layers, Code2, Play, Network, AlertTriangle,
   Cpu, Puzzle, Settings2,
   Plus, Terminal, CheckCircle2, MoreHorizontal,
-  AlertCircle,
+  AlertCircle, Loader2,
 } from 'lucide-react'
 import { clsx } from 'clsx'
 import { useProjectStore } from '@/stores/project-store'
 import { useUIStore } from '@/stores/ui-store'
 import type { EditorTab } from '@/types/ui'
+import { readProjectTree, type FsNode } from '@/services/tauriNative'
 
 // ── Tree node model ───────────────────────────────────────────────────────────
 
@@ -29,200 +30,134 @@ interface TreeNode {
   validationStatus?: ValidationStatus
 }
 
-// ── Static project tree ───────────────────────────────────────────────────────
+// ── Filesystem tree mapper ────────────────────────────────────────────────────
 
 const iconClass = 'shrink-0'
 
-function buildProjectTree(projectName: string): TreeNode[] {
-  return [
-    {
-      id: 'root',
-      label: projectName,
-      icon: <FolderOpen size={13} className={clsx(iconClass, 'text-nx-blue')} />,
+const DIR_ENGINE_MAP: Record<string, string> = {
+  hardware: 'HardwareGraphEngine',
+  physical: 'PhysicalLayoutEngine',
+  firmware: 'FirmwareEngine',
+  simulation: 'SimulationRuntimeEngine',
+}
+
+interface KnownFileSpec {
+  icon: React.ReactNode
+  engine?: string
+  editorTab?: EditorTab
+}
+
+const KNOWN_FILES: Record<string, KnownFileSpec> = {
+  'nexus.project.json': {
+    icon: <FileJson2 size={13} className={clsx(iconClass, 'text-nx-success')} />,
+    engine: 'ProjectEngine',
+  },
+  'topology.json': {
+    icon: <CircuitBoard size={13} className={clsx(iconClass, 'text-nx-info')} />,
+    engine: 'HardwareGraphEngine',
+    editorTab: 'hardware-topology',
+  },
+  'schematic.json': {
+    icon: <CircuitBoard size={13} className={clsx(iconClass, 'text-nx-info')} />,
+    engine: 'ElectricalEngine',
+    editorTab: 'schematic',
+  },
+  'physical-layout.json': {
+    icon: <Layers size={13} className={clsx(iconClass, 'text-nx-text-2')} />,
+    engine: 'PhysicalLayoutEngine',
+    editorTab: 'physical-layout',
+  },
+  'runtime.json': {
+    icon: <Play size={13} className={clsx(iconClass, 'text-nx-success')} />,
+    engine: 'SimulationRuntimeEngine',
+    editorTab: 'runtime-simulation',
+  },
+  'network.json': {
+    icon: <Network size={13} className={clsx(iconClass, 'text-nx-info')} />,
+    engine: 'NetworkEngine',
+    editorTab: 'network-topology',
+  },
+  'diagnostics.json': {
+    icon: <AlertTriangle size={13} className={clsx(iconClass, 'text-nx-warning')} />,
+    engine: 'DiagnosticsEngine',
+    editorTab: 'diagnostics',
+  },
+  'local-components.json': {
+    icon: <Cpu size={13} className={clsx(iconClass, 'text-nx-info')} />,
+  },
+  'enabled-plugins.json': {
+    icon: <Puzzle size={13} className={clsx(iconClass, 'text-nx-text-2')} />,
+  },
+  'platformio.ini': {
+    icon: <Settings2 size={13} className={clsx(iconClass, 'text-nx-muted')} />,
+    editorTab: 'firmware',
+  },
+  'cmakelists.txt': {
+    icon: <Settings2 size={13} className={clsx(iconClass, 'text-nx-muted')} />,
+    editorTab: 'firmware',
+  },
+}
+
+const FIRMWARE_EXTS = new Set(['cpp', 'c', 'h', 'hpp', 'ino', 'py', 's'])
+
+function fsNodeToTreeNode(node: FsNode, isRoot: boolean): TreeNode {
+  const lower = node.name.toLowerCase()
+
+  if (node.kind === 'dir') {
+    return {
+      id: node.relativePath,
+      label: node.name,
+      icon: isRoot
+        ? <FolderOpen size={13} className={clsx(iconClass, 'text-nx-blue')} />
+        : <Folder size={13} className={clsx(iconClass, 'text-nx-text-2')} />,
       type: 'folder',
-      problemCount: 2,
-      validationStatus: 'warning',
-      children: [
-        {
-          id: 'hardware',
-          label: 'hardware',
-          icon: <Folder size={13} className={clsx(iconClass, 'text-nx-text-2')} />,
-          type: 'folder',
-          engine: 'HardwareGraphEngine',
-          problemCount: 1,
-          validationStatus: 'warning',
-          children: [
-            {
-              id: 'topology.json',
-              label: 'topology.json',
-              icon: <CircuitBoard size={13} className={clsx(iconClass, 'text-nx-info')} />,
-              type: 'file',
-              editorTab: 'hardware-topology',
-              engine: 'HardwareGraphEngine',
-              validationStatus: 'ok',
-            },
-            {
-              id: 'schematic.json',
-              label: 'schematic.json',
-              icon: <CircuitBoard size={13} className={clsx(iconClass, 'text-nx-info')} />,
-              type: 'file',
-              editorTab: 'schematic',
-              engine: 'ElectricalEngine',
-              problemCount: 1,
-              validationStatus: 'warning',
-            },
-          ],
-        },
-        {
-          id: 'physical',
-          label: 'physical',
-          icon: <Folder size={13} className={clsx(iconClass, 'text-nx-text-2')} />,
-          type: 'folder',
-          engine: 'PhysicalLayoutEngine',
-          validationStatus: 'ok',
-          children: [
-            {
-              id: 'physical-layout.json',
-              label: 'physical-layout.json',
-              icon: <Layers size={13} className={clsx(iconClass, 'text-nx-text-2')} />,
-              type: 'file',
-              editorTab: 'physical-layout',
-              engine: 'PhysicalLayoutEngine',
-              validationStatus: 'ok',
-            },
-          ],
-        },
-        {
-          id: 'firmware',
-          label: 'firmware',
-          icon: <Folder size={13} className={clsx(iconClass, 'text-nx-text-2')} />,
-          type: 'folder',
-          engine: 'FirmwareEngine',
-          validationStatus: 'unknown',
-          children: [
-            {
-              id: 'esp32-main',
-              label: 'esp32-main',
-              icon: <FolderOpen size={13} className={clsx(iconClass, 'text-nx-text-2')} />,
-              type: 'folder',
-              validationStatus: 'unknown',
-              children: [
-                {
-                  id: 'platformio.ini',
-                  label: 'platformio.ini',
-                  icon: <Settings2 size={13} className={clsx(iconClass, 'text-nx-muted')} />,
-                  type: 'file',
-                  editorTab: 'firmware',
-                  validationStatus: 'unknown',
-                },
-                {
-                  id: 'src',
-                  label: 'src',
-                  icon: <Folder size={13} className={clsx(iconClass, 'text-nx-text-2')} />,
-                  type: 'folder',
-                  children: [
-                    {
-                      id: 'main.cpp',
-                      label: 'main.cpp',
-                      icon: <FileCode2 size={13} className={clsx(iconClass, 'text-nx-warning')} />,
-                      type: 'file',
-                      editorTab: 'firmware',
-                      validationStatus: 'unknown',
-                    },
-                  ],
-                },
-              ],
-            },
-          ],
-        },
-        {
-          id: 'simulation',
-          label: 'simulation',
-          icon: <Folder size={13} className={clsx(iconClass, 'text-nx-text-2')} />,
-          type: 'folder',
-          problemCount: 2,
-          validationStatus: 'warning',
-          children: [
-            {
-              id: 'runtime.json',
-              label: 'runtime.json',
-              icon: <Play size={13} className={clsx(iconClass, 'text-nx-success')} />,
-              type: 'file',
-              editorTab: 'runtime-simulation',
-              engine: 'SimulationRuntimeEngine',
-              validationStatus: 'ok',
-            },
-            {
-              id: 'network.json',
-              label: 'network.json',
-              icon: <Network size={13} className={clsx(iconClass, 'text-nx-info')} />,
-              type: 'file',
-              editorTab: 'network-topology',
-              engine: 'NetworkEngine',
-              validationStatus: 'ok',
-            },
-            {
-              id: 'diagnostics.json',
-              label: 'diagnostics.json',
-              icon: <AlertTriangle size={13} className={clsx(iconClass, 'text-nx-warning')} />,
-              type: 'file',
-              editorTab: 'diagnostics',
-              engine: 'DiagnosticsEngine',
-              problemCount: 2,
-              validationStatus: 'warning',
-            },
-          ],
-        },
-        {
-          id: 'components',
-          label: 'components',
-          icon: <Folder size={13} className={clsx(iconClass, 'text-nx-text-2')} />,
-          type: 'folder',
-          validationStatus: 'ok',
-          children: [
-            {
-              id: 'local-components.json',
-              label: 'local-components.json',
-              icon: <Cpu size={13} className={clsx(iconClass, 'text-nx-info')} />,
-              type: 'file',
-              validationStatus: 'ok',
-            },
-          ],
-        },
-        {
-          id: 'plugins',
-          label: 'plugins',
-          icon: <Folder size={13} className={clsx(iconClass, 'text-nx-text-2')} />,
-          type: 'folder',
-          validationStatus: 'unknown',
-          children: [
-            {
-              id: 'enabled-plugins.json',
-              label: 'enabled-plugins.json',
-              icon: <Puzzle size={13} className={clsx(iconClass, 'text-nx-text-2')} />,
-              type: 'file',
-              validationStatus: 'unknown',
-            },
-          ],
-        },
-        {
-          id: 'assets',
-          label: 'assets',
-          icon: <Folder size={13} className={clsx(iconClass, 'text-nx-text-2')} />,
-          type: 'folder',
-          validationStatus: 'unknown',
-        },
-        {
-          id: 'nexus.project.json',
-          label: 'nexus.project.json',
-          icon: <FileJson2 size={13} className={clsx(iconClass, 'text-nx-success')} />,
-          type: 'file',
-          engine: 'ProjectEngine',
-          validationStatus: 'ok',
-        },
-      ],
-    },
-  ]
+      engine: DIR_ENGINE_MAP[lower],
+      children: node.children.map((c) => fsNodeToTreeNode(c, false)),
+    }
+  }
+
+  // Known NexusSim files by exact name
+  const spec = KNOWN_FILES[lower]
+  if (spec) {
+    return {
+      id: node.relativePath,
+      label: node.name,
+      icon: spec.icon,
+      type: 'file',
+      engine: spec.engine,
+      editorTab: spec.editorTab,
+    }
+  }
+
+  // Extension-based fallback
+  const dotIdx = lower.lastIndexOf('.')
+  const ext = dotIdx >= 0 ? lower.slice(dotIdx + 1) : ''
+
+  if (FIRMWARE_EXTS.has(ext)) {
+    return {
+      id: node.relativePath,
+      label: node.name,
+      icon: <FileCode2 size={13} className={clsx(iconClass, 'text-nx-warning')} />,
+      type: 'file',
+      editorTab: 'firmware',
+    }
+  }
+
+  if (ext === 'json') {
+    return {
+      id: node.relativePath,
+      label: node.name,
+      icon: <FileJson2 size={13} className={clsx(iconClass, 'text-nx-text-2')} />,
+      type: 'file',
+    }
+  }
+
+  return {
+    id: node.relativePath,
+    label: node.name,
+    icon: <File size={13} className={clsx(iconClass, 'text-nx-muted')} />,
+    type: 'file',
+  }
 }
 
 // ── Status badge ──────────────────────────────────────────────────────────────
@@ -414,6 +349,45 @@ export function ProjectPanel() {
   const openEditorTab = useUIStore((s) => s.openEditorTab)
   const setNewProjectWizardOpen = useUIStore((s) => s.setNewProjectWizardOpen)
   const [contextMenu, setContextMenu] = useState<ContextMenuState | null>(null)
+  const [fsRoot, setFsRoot] = useState<FsNode | null>(null)
+  const [treeLoading, setTreeLoading] = useState(false)
+  const [treeError, setTreeError] = useState<string | null>(null)
+
+  useEffect(() => {
+    if (!activeProjectPath) {
+      setFsRoot(null)
+      setTreeError(null)
+      return
+    }
+    setTreeLoading(true)
+    setTreeError(null)
+    readProjectTree(activeProjectPath)
+      .then((root) => {
+        if (!root) {
+          setTreeError('Filesystem unavailable — open this project in the desktop app.')
+        } else {
+          setFsRoot(root)
+        }
+      })
+      .catch((err: unknown) => {
+        setTreeError(String(err))
+      })
+      .finally(() => {
+        setTreeLoading(false)
+      })
+  }, [activeProjectPath])
+
+  const handleContextMenu = useCallback((e: React.MouseEvent, node: TreeNode) => {
+    e.preventDefault()
+    setContextMenu({ x: e.clientX + 2, y: e.clientY, node })
+  }, [])
+
+  const handleFileClick = useCallback(
+    (node: TreeNode) => {
+      if (node.editorTab) openEditorTab(node.editorTab)
+    },
+    [openEditorTab],
+  )
 
   if (!activeProjectPath) {
     return (
@@ -436,23 +410,12 @@ export function ProjectPanel() {
     )
   }
 
-  const projectName = activeProjectName ?? 'Project'
-  const tree = buildProjectTree(projectName)
-
-  const handleContextMenu = useCallback((e: React.MouseEvent, node: TreeNode) => {
-    e.preventDefault()
-    const rect = { x: e.clientX + 2, y: e.clientY }
-    setContextMenu({ x: rect.x, y: rect.y, node })
-  }, [])
-
-  const handleFileClick = useCallback((node: TreeNode) => {
-    if (node.editorTab) openEditorTab(node.editorTab)
-  }, [openEditorTab])
+  const tree: TreeNode[] = fsRoot ? [fsNodeToTreeNode(fsRoot, true)] : []
 
   return (
     <div className="flex flex-col h-full overflow-hidden">
       <PanelHeader
-        title="Project"
+        title={activeProjectName ?? 'Project'}
         actions={
           <button
             className="text-nx-muted hover:text-nx-text-2 transition-colors"
@@ -464,7 +427,20 @@ export function ProjectPanel() {
       />
 
       <div className="flex-1 overflow-y-auto py-0.5">
-        {tree.map((node) => (
+        {treeLoading && (
+          <div className="flex items-center gap-2 px-4 py-3 text-xs text-nx-muted">
+            <Loader2 size={12} className="animate-spin" />
+            Loading…
+          </div>
+        )}
+
+        {!treeLoading && treeError && (
+          <div className="px-3 py-3 text-2xs text-nx-warning leading-relaxed">
+            {treeError}
+          </div>
+        )}
+
+        {!treeLoading && !treeError && tree.map((node) => (
           <TreeItem
             key={node.id}
             node={node}

@@ -1,0 +1,27 @@
+{
+  "id": "testing/testing-strategy",
+  "title": "Testing Strategy",
+  "description": "NexusSim has three testing layers: C++ daemon tests, TypeScript unit tests, and integration/smoke tests.",
+  "source": "@site/docs/testing/testing-strategy.md",
+  "sourceDirName": "testing",
+  "slug": "/testing/testing-strategy",
+  "permalink": "/testing/testing-strategy",
+  "draft": false,
+  "unlisted": false,
+  "editUrl": "https://github.com/nexussim/nexussim/tree/master/docs-site/docs/testing/testing-strategy.md",
+  "tags": [],
+  "version": "current",
+  "frontMatter": {
+    "id": "testing-strategy",
+    "title": "Testing Strategy"
+  },
+  "sidebar": "docs",
+  "previous": {
+    "title": "Mock & Fixture Policy",
+    "permalink": "/developer/mock-and-fixture-policy"
+  },
+  "next": {
+    "title": "Alpha Release Process",
+    "permalink": "/release/alpha-release"
+  }
+}

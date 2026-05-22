@@ -1,0 +1,25 @@
+{
+  "id": "intro",
+  "title": "What is NexusSim?",
+  "description": "The local-first, plugin-powered IDE for IoT, robotics, embedded Linux, and cyber-physical systems.",
+  "source": "@site/docs/intro.md",
+  "sourceDirName": ".",
+  "slug": "/",
+  "permalink": "/",
+  "draft": false,
+  "unlisted": false,
+  "editUrl": "https://github.com/nexussim/nexussim/tree/master/docs-site/docs/intro.md",
+  "tags": [],
+  "version": "current",
+  "frontMatter": {
+    "id": "intro",
+    "title": "What is NexusSim?",
+    "sidebar_label": "Introduction",
+    "slug": "/"
+  },
+  "sidebar": "docs",
+  "next": {
+    "title": "Install NexusSim",
+    "permalink": "/getting-started/install"
+  }
+}

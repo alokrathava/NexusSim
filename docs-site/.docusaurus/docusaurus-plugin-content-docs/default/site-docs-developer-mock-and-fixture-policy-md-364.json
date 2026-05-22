@@ -1,0 +1,28 @@
+{
+  "id": "developer/mock-and-fixture-policy",
+  "title": "Mock and Fixture Policy",
+  "description": "NexusSim is a production-grade desktop IDE. This document defines what mocks are allowed, where they live, and what is forbidden in product builds.",
+  "source": "@site/docs/developer/mock-and-fixture-policy.md",
+  "sourceDirName": "developer",
+  "slug": "/developer/mock-and-fixture-policy",
+  "permalink": "/developer/mock-and-fixture-policy",
+  "draft": false,
+  "unlisted": false,
+  "editUrl": "https://github.com/nexussim/nexussim/tree/master/docs-site/docs/developer/mock-and-fixture-policy.md",
+  "tags": [],
+  "version": "current",
+  "frontMatter": {
+    "id": "mock-and-fixture-policy",
+    "title": "Mock and Fixture Policy",
+    "sidebar_label": "Mock & Fixture Policy"
+  },
+  "sidebar": "docs",
+  "previous": {
+    "title": "Adding a Daemon JSON Command",
+    "permalink": "/developer/adding-daemon-json-command"
+  },
+  "next": {
+    "title": "Testing Strategy",
+    "permalink": "/testing/testing-strategy"
+  }
+}

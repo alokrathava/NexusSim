@@ -1,4 +1,15 @@
-import { useState, useCallback } from 'react'
+import { useState, useCallback, useEffect } from 'react'
+import { useProjectStore } from '../../stores/project-store'
+import {
+  gitStatus,
+  gitLog,
+  gitStage,
+  gitUnstage,
+  gitStageAll,
+  gitUnstageAll,
+  gitCommit,
+  isTauriAvailable,
+} from '../../services/tauriNative'
 
 export type GitFileStatus = 'M' | 'A' | 'D' | 'R' | '?'
 export type CommitStatus = 'idle' | 'committing' | 'done' | 'error'
@@ -17,60 +28,124 @@ export interface GitCommit {
   date: string
 }
 
-const MOCK_CHANGES: GitFileChange[] = [
-  { path: 'apps/desktop/src/features/firmware/FirmwareEditor.tsx',               status: 'M', staged: false },
-  { path: 'apps/desktop/src/features/runtime-simulation/RuntimeSimulationEditor.tsx', status: 'M', staged: false },
-  { path: 'apps/desktop/src/features/problems/ProblemsPanel.tsx',                status: 'A', staged: false },
-  { path: 'packages/component-registry/sensors/hcsr04.json',                     status: 'M', staged: true },
-  { path: 'packages/schema/src/project.schema.json',                             status: 'M', staged: true },
-]
-
-const MOCK_LOG: GitCommit[] = [
-  { hash: 'b9c0b80', message: 'Add component library and project panels',           author: 'Alok Rathava', date: '2026-05-18' },
-  { hash: 'c4c7d7c', message: 'Add new project wizard, daemon bridge & welcome UI', author: 'Alok Rathava', date: '2026-05-15' },
-  { hash: '05026f0', message: 'Add desktop app, graphify outputs, and docs',         author: 'Alok Rathava', date: '2026-05-10' },
-  { hash: '7f04f1f', message: 'Add daemon CI, JSON CLI output, and E2E tests',       author: 'Alok Rathava', date: '2026-05-05' },
-]
-
-const MOCK_BRANCHES = ['master', 'feat/network-engine', 'feat/thermal-engine', 'fix/electrical-rules']
+function toFileStatus(s: string): GitFileStatus {
+  if (s === 'A' || s === 'D' || s === 'R' || s === '?') return s
+  return 'M'
+}
 
 export function useGit() {
-  const [changes, setChanges] = useState<GitFileChange[]>(MOCK_CHANGES)
-  const [log] = useState<GitCommit[]>(MOCK_LOG)
-  const [branches] = useState<string[]>(MOCK_BRANCHES)
+  const projectPath = useProjectStore((s) => s.activeProjectPath)
+
+  const [changes, setChanges] = useState<GitFileChange[]>([])
+  const [log, setLog] = useState<GitCommit[]>([])
+  const [branch, setBranchDisplay] = useState('HEAD')
+  const [branches, setBranches] = useState<string[]>(['HEAD'])
   const [commitMessage, setCommitMessage] = useState('')
-  const [branch, setBranch] = useState('master')
   const [commitStatus, setCommitStatus] = useState<CommitStatus>('idle')
-  const [ciStatus] = useState<CiStatus>('unknown')
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState<string | null>(null)
 
-  function toggleStaged(path: string) {
-    setChanges((prev) =>
-      prev.map((f) => (f.path === path ? { ...f, staged: !f.staged } : f)),
-    )
-  }
+  const refresh = useCallback(async () => {
+    if (!projectPath) {
+      setChanges([])
+      setLog([])
+      setBranchDisplay('HEAD')
+      setBranches(['HEAD'])
+      setError(null)
+      return
+    }
 
-  function stageAll() {
-    setChanges((prev) => prev.map((f) => ({ ...f, staged: true })))
-  }
+    setLoading(true)
+    setError(null)
 
-  function unstageAll() {
-    setChanges((prev) => prev.map((f) => ({ ...f, staged: false })))
-  }
+    const [statusResult, logResult] = await Promise.all([
+      gitStatus(projectPath),
+      gitLog(projectPath),
+    ])
+
+    setLoading(false)
+
+    if (statusResult) {
+      setChanges(
+        statusResult.changes.map((f) => ({
+          path: f.path,
+          status: toFileStatus(f.status),
+          staged: f.staged,
+        })),
+      )
+      setBranchDisplay(statusResult.branch)
+      if (statusResult.branches.length > 0) {
+        setBranches(statusResult.branches)
+      }
+    } else {
+      setChanges([])
+      setError(
+        isTauriAvailable()
+          ? 'Not a git repository, or git is not installed.'
+          : 'Git integration requires the desktop app.',
+      )
+    }
+
+    if (logResult) {
+      setLog(logResult)
+    }
+  }, [projectPath])
+
+  useEffect(() => {
+    void refresh()
+  }, [refresh])
+
+  const toggleStaged = useCallback(
+    async (path: string) => {
+      if (!projectPath) return
+      const file = changes.find((f) => f.path === path)
+      if (!file) return
+      if (file.staged) {
+        await gitUnstage(projectPath, path)
+      } else {
+        await gitStage(projectPath, path)
+      }
+      await refresh()
+    },
+    [projectPath, changes, refresh],
+  )
+
+  const stageAll = useCallback(async () => {
+    if (!projectPath) return
+    await gitStageAll(projectPath)
+    await refresh()
+  }, [projectPath, refresh])
+
+  const unstageAll = useCallback(async () => {
+    if (!projectPath) return
+    await gitUnstageAll(projectPath)
+    await refresh()
+  }, [projectPath, refresh])
 
   const commit = useCallback(async () => {
-    if (!commitMessage.trim()) return
+    if (!projectPath || !commitMessage.trim()) return
     const staged = changes.filter((f) => f.staged)
     if (staged.length === 0) return
 
     setCommitStatus('committing')
-    await new Promise<void>((r) => setTimeout(r, 900))
-    setCommitStatus('done')
-    setChanges((prev) => prev.filter((f) => !f.staged))
-    setCommitMessage('')
-    setTimeout(() => setCommitStatus('idle'), 2500)
-  }, [commitMessage, changes])
+    const result = await gitCommit(projectPath, commitMessage)
+    if (result.ok) {
+      setCommitStatus('done')
+      setCommitMessage('')
+      await refresh()
+      setTimeout(() => setCommitStatus('idle'), 2500)
+    } else {
+      setCommitStatus('error')
+      setTimeout(() => setCommitStatus('idle'), 3000)
+    }
+  }, [projectPath, commitMessage, changes, refresh])
 
-  const stagedCount   = changes.filter((f) => f.staged).length
+  // Branch switching requires git checkout + conflict handling; display-only for now.
+  const setBranch = useCallback((_branch: string) => {
+    setBranchDisplay(_branch)
+  }, [])
+
+  const stagedCount = changes.filter((f) => f.staged).length
   const unstagedCount = changes.filter((f) => !f.staged).length
 
   return {
@@ -82,12 +157,15 @@ export function useGit() {
     branch,
     setBranch,
     commitStatus,
-    ciStatus,
+    ciStatus: 'unknown' as CiStatus,
     stagedCount,
     unstagedCount,
     toggleStaged,
     stageAll,
     unstageAll,
     commit,
+    loading,
+    error,
+    refresh,
   }
 }

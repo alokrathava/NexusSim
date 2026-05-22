@@ -25,6 +25,7 @@ export interface GroupedComponents {
 export function useComponentLibrary() {
   const [allComponents, setAllComponents] = useState<ComponentSummary[]>([])
   const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
   const [searchQuery, setSearchQuery] = useState('')
   const [activeCategory, setActiveCategory] = useState<ComponentCategory>('All')
   const [simOnly, setSimOnly] = useState(false)
@@ -33,12 +34,16 @@ export function useComponentLibrary() {
   const [selectedDetail, setSelectedDetail] = useState<ComponentDetail | null>(null)
   const [detailLoading, setDetailLoading] = useState(false)
 
-  // Load full component list on mount (mock or daemon).
   useEffect(() => {
     setLoading(true)
+    setError(null)
     listComponents()
       .then((res) => {
-        if (res.success && res.data) setAllComponents(res.data.components)
+        if (res.success && res.data?.components) {
+          setAllComponents(res.data.components)
+        } else if (!res.success) {
+          setError(res.errors[0]?.message ?? 'Failed to load component library.')
+        }
       })
       .finally(() => setLoading(false))
   }, [])
@@ -86,12 +91,13 @@ export function useComponentLibrary() {
     setSelectedDetail(null)
     setDetailLoading(true)
     const res = await showComponent(id)
-    if (res.success && res.data) setSelectedDetail(res.data.component)
+    if (res.success && res.data?.component) setSelectedDetail(res.data.component)
     setDetailLoading(false)
   }, [selectedId])
 
   return {
     loading,
+    error,
     searchQuery,
     setSearchQuery,
     activeCategory,

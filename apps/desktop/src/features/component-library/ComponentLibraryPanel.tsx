@@ -129,6 +129,7 @@ function PanelHeader({ title, actions }: { title: string; actions?: React.ReactN
 export function ComponentLibraryPanel() {
   const {
     loading,
+    error,
     searchQuery, setSearchQuery,
     activeCategory, setActiveCategory,
     simOnly, setSimOnly,
@@ -185,10 +186,13 @@ export function ComponentLibraryPanel() {
           {loading && (
             <p className="text-xs text-nx-muted text-center py-6">Loading…</p>
           )}
-          {!loading && grouped.length === 0 && (
+          {!loading && error && (
+            <p className="text-xs text-nx-error text-center py-6 px-3">{error}</p>
+          )}
+          {!loading && !error && grouped.length === 0 && (
             <p className="text-xs text-nx-muted text-center py-6">No components found.</p>
           )}
-          {!loading && grouped.map(({ category, items }) => (
+          {!loading && !error && grouped.map(({ category, items }) => (
             <div key={category}>
               <GroupHeader label={category} count={items.length} />
               {items.map((c) => (

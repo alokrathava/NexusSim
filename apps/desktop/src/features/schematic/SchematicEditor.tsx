@@ -6,16 +6,16 @@ import {
 } from 'lucide-react'
 import { useSchematic } from './useSchematic'
 import { SchematicCanvas } from './SchematicCanvas'
-
-const MOCK_PROJECT_PATH = ''
+import { useProjectStore } from '@/stores/project-store'
 
 export function SchematicEditor() {
+  const activeProjectPath = useProjectStore((s) => s.activeProjectPath)
   const {
     symbols, connections, diagnosticCount,
     loading, error,
     showNetLabels, setShowNetLabels,
     reload,
-  } = useSchematic(MOCK_PROJECT_PATH)
+  } = useSchematic(activeProjectPath)
 
   const [zoom, setZoom] = useState(1)
   const [pan, setPan] = useState({ x: 60, y: 60 })
@@ -27,9 +27,8 @@ export function SchematicEditor() {
 
   const isEmpty = !loading && error == null && symbols.length === 0
 
-  function notImplemented(label: string) {
-    // placeholder — real export via daemon
-    void label
+  function notImplemented(_label: string) {
+    // Export pending daemon implementation — no-op until daemon export commands are ready.
   }
 
   return (
@@ -80,7 +79,7 @@ export function SchematicEditor() {
               key={fmt}
               onClick={() => notImplemented(fmt)}
               className="flex items-center gap-0.5 px-1.5 h-6 text-[10px] rounded hover:bg-nx-border text-nx-muted hover:text-nx-text-2 transition-colors"
-              title={`Export as ${fmt} (placeholder)`}
+              title={`Export as ${fmt} — pending implementation`}
             >
               <Download size={9} />
               {fmt}

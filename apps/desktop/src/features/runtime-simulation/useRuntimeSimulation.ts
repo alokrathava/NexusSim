@@ -32,7 +32,6 @@ export interface SensorOverrides {
   servoAngle: Record<string, number>
 }
 
-const MOCK_PATH = ''
 const DEFAULT_TICK_MS = 10
 
 function mergeSensorOverrides(
@@ -57,7 +56,8 @@ function mergeSensorOverrides(
   }
 }
 
-export function useRuntimeSimulation(): UseRuntimeSimulationResult {
+export function useRuntimeSimulation(projectPath: string | null): UseRuntimeSimulationResult {
+  const path = projectPath ?? ''
   const [snapshot, setSnapshot] = useState<RuntimeSnapshot | null>(null)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -87,7 +87,7 @@ export function useRuntimeSimulation(): UseRuntimeSimulationResult {
     if (pollingRef.current) clearInterval(pollingRef.current)
     pollingRef.current = setInterval(async () => {
       if (!mountedRef.current) return
-      const res = await cmds.runtimeSnapshot(MOCK_PATH)
+      const res = await cmds.runtimeSnapshot(path)
       if (!mountedRef.current) return
       if (res.success && res.data) {
         setSnapshot((prev) => {
@@ -119,7 +119,7 @@ export function useRuntimeSimulation(): UseRuntimeSimulationResult {
     setLoading(true)
     setError(null)
     void (async () => {
-      const res = await cmds.runtimeStart(MOCK_PATH)
+      const res = await cmds.runtimeStart(path)
       if (!mountedRef.current) return
       if (res.success && res.data) {
         setSnapshot(applyOverrides(res.data.snapshot))
@@ -155,7 +155,7 @@ export function useRuntimeSimulation(): UseRuntimeSimulationResult {
 
   const tick = useCallback((ms = DEFAULT_TICK_MS) => {
     void (async () => {
-      const res = await cmds.runtimeTick(MOCK_PATH, ms)
+      const res = await cmds.runtimeTick(path, ms)
       if (!mountedRef.current) return
       if (res.success && res.data) {
         setSnapshot(applyOverrides(res.data.snapshot))

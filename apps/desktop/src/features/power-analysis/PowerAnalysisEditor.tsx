@@ -6,8 +6,7 @@ import { clsx } from 'clsx'
 import { usePowerAnalysis } from './usePowerAnalysis'
 import type { RailUtilization, ConsumerRow } from './usePowerAnalysis'
 import type { PowerSource, PowerDiagnostic } from '@/services/daemon/daemonTypes'
-
-const MOCK_PROJECT_PATH = ''
+import { useProjectStore } from '@/stores/project-store'
 
 // ── Source card ───────────────────────────────────────────────────────────────
 
@@ -173,8 +172,9 @@ function DiagCard({ diag }: { diag: PowerDiagnostic }) {
 // ── Main editor ───────────────────────────────────────────────────────────────
 
 export function PowerAnalysisEditor() {
+  const activeProjectPath = useProjectStore((s) => s.activeProjectPath)
   const { sources, rails, consumers, analysis, diagnostics, loading, error, reload } =
-    usePowerAnalysis(MOCK_PROJECT_PATH)
+    usePowerAnalysis(activeProjectPath)
 
   const errorCount = diagnostics.filter((d) => d.severity === 'error').length
   const warnCount  = diagnostics.filter((d) => d.severity === 'warning').length

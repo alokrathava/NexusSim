@@ -1,0 +1,27 @@
+{
+  "id": "ide/problems-panel",
+  "title": "Problems Panel",
+  "description": "The Problems Panel aggregates all diagnostics from the C++ engine stack: electrical, power, thermal, physical layout, firmware, network, and simulation.",
+  "source": "@site/docs/ide/problems-panel.md",
+  "sourceDirName": "ide",
+  "slug": "/ide/problems-panel",
+  "permalink": "/ide/problems-panel",
+  "draft": false,
+  "unlisted": false,
+  "editUrl": "https://github.com/nexussim/nexussim/tree/master/docs-site/docs/ide/problems-panel.md",
+  "tags": [],
+  "version": "current",
+  "frontMatter": {
+    "id": "problems-panel",
+    "title": "Problems Panel"
+  },
+  "sidebar": "docs",
+  "previous": {
+    "title": "Project Explorer",
+    "permalink": "/ide/project-explorer"
+  },
+  "next": {
+    "title": "End-User Scenarios",
+    "permalink": "/ide/end-user-scenarios"
+  }
+}

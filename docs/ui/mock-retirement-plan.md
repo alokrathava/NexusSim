@@ -15,16 +15,21 @@ Track every mock/demo/hardcoded data source and its retirement status.
 | Hardcoded `projectLocation` | `wizardTypes.ts` | `'D:/Projects/NexusSim'` default | `''` — user fills or uses Browse | ✅ **Fixed** | — |
 | Hardcoded Open Project path | `WelcomeScreen.tsx` | `'D:/Projects/NexusSim/OpenedProject'` | Tauri `pick_folder` | ✅ **Removed** (file retired) | — |
 | `handleToolchainManager` openProject hack | `WelcomeScreen.tsx` | `openProject('__toolchain_manager__', ...)` | Settings dialog toggle | ✅ **Removed** (file retired) | — |
-| `buildProjectTree()` static | `features/project/ProjectPanel.tsx` | Hardcoded ESP32 file tree | `read_project_tree` Tauri command | ⏳ **Pending** | `read_project_tree` not implemented |
-| Panel mock data (HardwareTopology) | `features/hardware-topology/useHardwareTopology.ts` | Mock topology nodes | `read_project_file('hardware/topology.json')` | ⏳ **Pending** | Panel wiring task |
-| Panel mock data (WiringDiagram) | `features/wiring-diagram/useWiringDiagram.ts` | Mock wiring | `read_project_file('hardware/schematic.json')` | ⏳ **Pending** | Panel wiring task |
-| Panel mock data (Schematic) | `features/schematic/useSchematic.ts` | Mock schematic | `read_project_file('hardware/schematic.json')` | ⏳ **Pending** | Panel wiring task |
-| Panel mock data (PhysicalLayout) | `features/physical-layout/usePhysicalLayout.ts` | Mock layout | `read_project_file('physical/physical-layout.json')` | ⏳ **Pending** | Panel wiring task |
-| Panel mock data (PowerAnalysis) | `features/power-analysis/usePowerAnalysis.ts` | Mock power | `analyze-power --json` | ⏳ **Pending** | Daemon JSON command |
-| Panel mock data (ComponentLibrary) | `features/component-library/useComponentLibrary.ts` | 25-component mock | `list-components --json` | ⏳ **Pending** | Daemon JSON command |
-| Panel mock data (FirmwareEditor) | `features/firmware/useFirmware.ts` | Mock firmware state | `detect-firmware --json` (or `read_project_file`) | ⏳ **Pending** | Panel wiring task |
-| Panel mock data (RuntimeSimulation) | `features/runtime-simulation/useRuntimeSimulation.ts` | Mock runtime state | `runtime-snapshot --json` (✅ JSON-native) | ⏳ **Pending** wiring | Connect to real endpoint |
-| Panel mock data (NetworkTopology) | `features/network-topology/useNetworkTopology.ts` | Mock network | `network-topology --json` (✅ JSON-native) | ⏳ **Pending** wiring | Connect to real endpoint |
+| `buildProjectTree()` static | `features/project/ProjectPanel.tsx` | Hardcoded ESP32 file tree | `read_project_tree` Tauri command | ✅ **Done** (2026-05-21) | — |
+| `MOCK_PROJECT_PATH` (HardwareTopology) | `features/hardware-topology/HardwareTopologyEditor.tsx` | Empty string passed to hook | `useProjectStore().activeProjectPath` | ✅ **Fixed** (2026-05-21) | — |
+| `MOCK_PROJECT_PATH` (WiringDiagram) | `features/wiring-diagram/WiringDiagramEditor.tsx` | Empty string passed to hook | `useProjectStore().activeProjectPath` | ✅ **Fixed** (2026-05-21) | — |
+| `MOCK_PROJECT_PATH` (Schematic) | `features/schematic/SchematicEditor.tsx` | Empty string passed to hook | `useProjectStore().activeProjectPath` | ✅ **Fixed** (2026-05-21) | — |
+| `MOCK_PROJECT_PATH` (PowerAnalysis) | `features/power-analysis/PowerAnalysisEditor.tsx` | Empty string passed to hook | `useProjectStore().activeProjectPath` | ✅ **Fixed** (2026-05-21) | — |
+| Fake build delay (FirmwareEditor) | `features/firmware/useFirmware.ts` | 1200ms artificial delay | Remove — real daemon latency | ✅ **Fixed** (2026-05-21) | — |
+| Panel wiring (PhysicalLayout) | `features/physical-layout/usePhysicalLayout.ts` | Reads real `physical-layout.json` via `read_project_file` | `readProjectFile()` | ✅ **Done** | — |
+| Panel wiring (FirmwareEditor) | `features/firmware/useFirmware.ts` | Reads real firmware files from project tree | `readProjectTree()` + `readProjectFile()` | ✅ **Done** | — |
+| Panel wiring (RuntimeSimulation) | `features/runtime-simulation/useRuntimeSimulation.ts` | Polls real daemon `runtime-snapshot --json` | `runtimeStart`, `runtimeSnapshot` | ✅ **Done** | — |
+| Panel wiring (NetworkTopology) | `features/network-topology/useNetworkTopology.ts` | Reads real daemon `network-topology --json` | `networkTopology` | ✅ **Done** | — |
+| Panel wiring (Problems) | `features/problems/useProblems.ts` | Reads real daemon `diagnostics --json` | `diagnostics`, `diagnosticsSummary` | ✅ **Done** | — |
+| Panel mock data (ComponentLibrary) | `features/component-library/useComponentLibrary.ts` | Falls back to mock when daemon unavailable | `list-components --json` | ⏳ **Pending** | daemon JSON command |
+| Git Panel fully mocked | `features/git/useGit.ts` | Hardcoded fake git changes/log/branches | `MOCK_CHANGES`, `MOCK_LOG`, `MOCK_BRANCHES` | ✅ **Done** (2026-05-21) | — |
+| MCP Panel fully mocked | `features/mcp/useMcp.ts` | Hardcoded fake tools and results | `MOCK_TOOLS`, `MOCK_RESULTS` | ⏳ **Pending** | daemon `mcp-list-tools --json` wiring |
+| Plugin Manager fully mocked | `features/plugins/usePlugins.ts` | Hardcoded fake plugin list | `MOCK_PLUGINS` | ⏳ **Pending** | daemon `list-plugins --json` wiring |
 
 ---
 

@@ -102,9 +102,6 @@ export async function validateProject(
 
 // ── Component registry ────────────────────────────────────────────────────────
 
-/**
- * @experimental Daemon output is human-readable text; mock is used in dev.
- */
 export async function listComponents(
   registryPath?: string,
 ): Promise<DaemonResult<ListComponentsData>> {
@@ -433,9 +430,6 @@ export async function networkPath(
 
 // ── Plugin ────────────────────────────────────────────────────────────────────
 
-/**
- * @experimental Daemon output is human-readable text; mock is used in dev.
- */
 export async function listPlugins(
   projectPath: string,
 ): Promise<DaemonResult<ListPluginsData>> {
@@ -471,9 +465,6 @@ export async function validatePlugins(
 
 // ── MCP ───────────────────────────────────────────────────────────────────────
 
-/**
- * @experimental Daemon output is human-readable text; mock is used in dev.
- */
 export async function mcpListTools(
   projectPath: string,
 ): Promise<DaemonResult<McpListToolsData>> {

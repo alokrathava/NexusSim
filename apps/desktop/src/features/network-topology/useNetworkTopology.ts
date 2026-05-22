@@ -1,4 +1,6 @@
-import { useState, useCallback } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { networkTopology, networkPath as daemonNetworkPath } from '@/services/daemon/daemonCommands'
+import type { NetworkNode, NetworkInfo, NetworkDiagnostic } from '@/services/daemon/daemonTypes'
 
 export type NodeKind = 'router' | 'ap' | 'esp32' | 'sbc' | 'camera' | 'sensor' | 'pc'
 export type NodeStatus = 'up' | 'down' | 'unknown'
@@ -30,110 +32,174 @@ export interface PathResult {
   reachable: boolean
 }
 
-const MOCK_NODES: NetNode[] = [
-  {
-    id: 'router-1',
-    name: 'Main Router / AP',
-    kind: 'router',
-    ip: '192.168.10.1',
-    subnet: '192.168.10.0/24',
-    parentId: null,
-    status: 'up',
-    requiredFor: ['ESP32 OTA', 'SBC SSH'],
-  },
-  {
-    id: 'esp32-1',
-    name: 'ESP32 DevKit',
-    kind: 'esp32',
-    ip: '192.168.10.2',
-    subnet: '192.168.10.0/24',
-    parentId: 'router-1',
-    latencyMs: 5,
-    status: 'up',
-    requiredFor: ['Sensor telemetry'],
-  },
-  {
-    id: 'sbc-1',
-    name: 'Raspberry Pi 4',
-    kind: 'sbc',
-    ip: '192.168.10.3',
-    subnet: '192.168.10.0/24',
-    parentId: 'router-1',
-    latencyMs: 2,
-    status: 'up',
-    requiredFor: ['Vision pipeline', 'Robot control'],
-  },
-  {
-    id: 'camera-1',
-    name: 'IP Camera',
-    kind: 'camera',
-    ip: '192.168.10.4',
-    subnet: '192.168.10.0/24',
-    parentId: 'router-1',
-    latencyMs: 8,
-    status: 'up',
-    requiredFor: ['Vision input'],
-  },
-  {
-    id: 'sensor-1',
-    name: 'Remote Sensor Node',
-    kind: 'sensor',
-    ip: '192.168.10.5',
-    subnet: '192.168.10.0/24',
-    parentId: 'esp32-1',
-    latencyMs: 12,
-    status: 'unknown',
-    requiredFor: [],
-  },
-]
+// ── Daemon data mappers ───────────────────────────────────────────────────────
 
-const MOCK_VALIDATIONS: NetValidation[] = [
-  {
-    id: 'v1',
-    severity: 'warning',
-    message:
-      'Remote Sensor Node (192.168.10.5) has unknown status — verify physical network connection.',
-    nodeIds: ['sensor-1'],
-  },
-  {
-    id: 'v2',
-    severity: 'info',
-    message: 'All core nodes (ESP32, SBC, Camera) are reachable from the router.',
-    nodeIds: ['router-1', 'esp32-1', 'sbc-1', 'camera-1'],
-  },
-]
+function kindFromRole(role: string): NodeKind {
+  switch (role) {
+    case 'router':     return 'router'
+    case 'gateway':    return 'router'
+    case 'controller': return 'sbc'
+    case 'endpoint':   return 'esp32'
+    default:           return 'sensor'
+  }
+}
 
-export function useNetworkTopology() {
-  const [nodes] = useState<NetNode[]>(MOCK_NODES)
-  const [validations] = useState<NetValidation[]>(MOCK_VALIDATIONS)
+function mapDaemonNodes(
+  daemonNodes: NetworkNode[],
+  networks: NetworkInfo[],
+): NetNode[] {
+  const subnetMap = new Map(networks.map((n) => [n.networkId, n.cidr]))
+
+  // Find router/gateway — anything with role 'router' or 'gateway', or the node
+  // whose IP matches a network gateway.
+  const gatewayIps = new Set(networks.map((n) => n.gateway))
+  const routerNode = daemonNodes.find(
+    (n) =>
+      n.role === 'router' ||
+      n.role === 'gateway' ||
+      n.interfaces.some((iface) => gatewayIps.has(iface.ip)),
+  )
+
+  return daemonNodes.map((n): NetNode => {
+    const iface = n.interfaces[0]
+    const subnet = iface ? (subnetMap.get(iface.networkId) ?? '') : ''
+
+    let parentId: string | null = null
+    if (routerNode && n.instanceId !== routerNode.instanceId) {
+      parentId = routerNode.instanceId
+    }
+
+    return {
+      id: n.instanceId,
+      name: n.instanceId,
+      kind: kindFromRole(n.role),
+      ip: iface?.ip ?? '',
+      subnet,
+      parentId,
+      status: 'unknown',
+      requiredFor: [],
+    }
+  })
+}
+
+function mapDaemonValidations(diagnostics: NetworkDiagnostic[]): NetValidation[] {
+  return diagnostics.map((d, i) => ({
+    id: d.code ?? String(i),
+    severity: d.severity,
+    message: d.message,
+    nodeIds: [],
+  }))
+}
+
+// ── Hook ─────────────────────────────────────────────────────────────────────
+
+export interface NetworkTopologyState {
+  nodes: NetNode[]
+  validations: NetValidation[]
+  selectedNodeId: string | null
+  setSelectedNodeId: (id: string | null) => void
+  selectedNode: NetNode | null
+  fromId: string
+  setFromId: (id: string) => void
+  toId: string
+  setToId: (id: string) => void
+  pathResult: PathResult | null
+  resolvePath: () => void
+  loading: boolean
+  error: string | null
+  reload: () => void
+}
+
+export function useNetworkTopology(projectPath: string | null): NetworkTopologyState {
+  const [nodes, setNodes] = useState<NetNode[]>([])
+  const [validations, setValidations] = useState<NetValidation[]>([])
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null)
   const [pathResult, setPathResult] = useState<PathResult | null>(null)
-  const [fromId, setFromId] = useState<string>('esp32-1')
-  const [toId, setToId] = useState<string>('sbc-1')
+  const [fromId, setFromId] = useState<string>('')
+  const [toId, setToId] = useState<string>('')
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
+  const seqRef = useRef(0)
+
+  const load = useCallback(async () => {
+    const seq = ++seqRef.current
+    setLoading(true)
+    setError(null)
+
+    try {
+      const res = await networkTopology(projectPath ?? '')
+      if (seq !== seqRef.current) return
+
+      const data = res.data
+      if (!data) {
+        setNodes([])
+        setValidations([])
+        setLoading(false)
+        return
+      }
+
+      const mapped = mapDaemonNodes(data.nodes, data.networks)
+      const diags = mapDaemonValidations(data.validation.diagnostics)
+
+      setNodes(mapped)
+      setValidations(diags)
+
+      // Auto-set from/to defaults when nodes arrive
+      if (mapped.length >= 2) {
+        setFromId((prev) => prev || mapped[0].id)
+        setToId((prev) => prev || mapped[1].id)
+      }
+
+      setLoading(false)
+    } catch (err) {
+      if (seq !== seqRef.current) return
+      setError(String(err))
+      setLoading(false)
+    }
+  }, [projectPath])
+
+  useEffect(() => { void load() }, [load])
 
   const selectedNode = nodes.find((n) => n.id === selectedNodeId) ?? null
 
   const resolvePath = useCallback(() => {
-    const from = nodes.find((n) => n.id === fromId)
-    const to = nodes.find((n) => n.id === toId)
-    if (!from || !to) return
+    void (async () => {
+      if (!fromId || !toId) return
+      const from = nodes.find((n) => n.id === fromId)
+      const to = nodes.find((n) => n.id === toId)
+      if (!from || !to) return
 
-    const hops =
-      from.id === to.id
-        ? [from.name]
-        : from.parentId === to.id || to.parentId === from.id
-        ? [from.name, to.name]
-        : [from.name, 'Main Router / AP', to.name]
+      // Use daemon if available
+      const res = await daemonNetworkPath(projectPath ?? '', fromId, toId)
+      if (res.success && res.data) {
+        const p = res.data.path
+        setPathResult({
+          fromId,
+          toId,
+          hops: p.hops,
+          estimatedLatencyMs: p.estimatedLatencyMs,
+          reachable: p.reachable,
+        })
+        return
+      }
 
-    const latency = (from.latencyMs ?? 1) + (to.latencyMs ?? 1) + 2
-    setPathResult({
-      fromId,
-      toId,
-      hops,
-      estimatedLatencyMs: latency,
-      reachable: from.status !== 'down' && to.status !== 'down',
-    })
-  }, [nodes, fromId, toId])
+      // Fallback: simple local BFS estimate
+      const hops =
+        from.id === to.id
+          ? [from.name]
+          : from.parentId === to.id || to.parentId === from.id
+          ? [from.name, to.name]
+          : [from.name, ...(from.parentId ? [from.parentId] : []), to.name]
+
+      setPathResult({
+        fromId,
+        toId,
+        hops,
+        estimatedLatencyMs: (from.latencyMs ?? 1) + (to.latencyMs ?? 1) + 2,
+        reachable: from.status !== 'down' && to.status !== 'down',
+      })
+    })()
+  }, [nodes, fromId, toId, projectPath])
 
   return {
     nodes,
@@ -147,5 +213,8 @@ export function useNetworkTopology() {
     setToId,
     pathResult,
     resolvePath,
+    loading,
+    error,
+    reload: load,
   }
 }

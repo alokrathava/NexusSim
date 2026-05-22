@@ -1,0 +1,23 @@
+{
+  "id": "release/alpha-release",
+  "title": "Alpha Release Process",
+  "description": "NexusSim is targeting a developer-preview alpha release.",
+  "source": "@site/docs/release/alpha-release.md",
+  "sourceDirName": "release",
+  "slug": "/release/alpha-release",
+  "permalink": "/release/alpha-release",
+  "draft": false,
+  "unlisted": false,
+  "editUrl": "https://github.com/nexussim/nexussim/tree/master/docs-site/docs/release/alpha-release.md",
+  "tags": [],
+  "version": "current",
+  "frontMatter": {
+    "id": "alpha-release",
+    "title": "Alpha Release Process"
+  },
+  "sidebar": "docs",
+  "previous": {
+    "title": "Testing Strategy",
+    "permalink": "/testing/testing-strategy"
+  }
+}

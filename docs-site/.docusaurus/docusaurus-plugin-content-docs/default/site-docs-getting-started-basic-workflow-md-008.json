@@ -1,0 +1,28 @@
+{
+  "id": "getting-started/basic-workflow",
+  "title": "Basic Workflow",
+  "description": "The NexusSim workflow follows this pattern for any hardware project:",
+  "source": "@site/docs/getting-started/basic-workflow.md",
+  "sourceDirName": "getting-started",
+  "slug": "/getting-started/basic-workflow",
+  "permalink": "/getting-started/basic-workflow",
+  "draft": false,
+  "unlisted": false,
+  "editUrl": "https://github.com/nexussim/nexussim/tree/master/docs-site/docs/getting-started/basic-workflow.md",
+  "tags": [],
+  "version": "current",
+  "frontMatter": {
+    "id": "basic-workflow",
+    "title": "Basic Workflow",
+    "sidebar_label": "Basic Workflow"
+  },
+  "sidebar": "docs",
+  "previous": {
+    "title": "Create a Project",
+    "permalink": "/getting-started/create-project"
+  },
+  "next": {
+    "title": "How to Use NexusSim",
+    "permalink": "/ide/how-to-use-nexussim"
+  }
+}

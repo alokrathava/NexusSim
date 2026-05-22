@@ -1,0 +1,27 @@
+{
+  "id": "getting-started/install",
+  "title": "Install NexusSim",
+  "description": "NexusSim is a Tauri-based desktop app. It bundles a C++ simulation daemon and a React-based IDE shell.",
+  "source": "@site/docs/getting-started/install.md",
+  "sourceDirName": "getting-started",
+  "slug": "/getting-started/install",
+  "permalink": "/getting-started/install",
+  "draft": false,
+  "unlisted": false,
+  "editUrl": "https://github.com/nexussim/nexussim/tree/master/docs-site/docs/getting-started/install.md",
+  "tags": [],
+  "version": "current",
+  "frontMatter": {
+    "id": "install",
+    "title": "Install NexusSim"
+  },
+  "sidebar": "docs",
+  "previous": {
+    "title": "Introduction",
+    "permalink": "/"
+  },
+  "next": {
+    "title": "Your First Project",
+    "permalink": "/getting-started/first-project"
+  }
+}

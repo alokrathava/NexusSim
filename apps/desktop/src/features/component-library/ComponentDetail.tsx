@@ -155,14 +155,15 @@ export function ComponentDetailPane({ component, loading, onClose }: ComponentDe
       {/* Footer actions */}
       <div className="px-3 py-2 border-t border-nx-border shrink-0">
         <button
-          className="w-full flex items-center justify-center gap-1.5 h-7 rounded text-xs font-medium bg-nx-blue/10 text-nx-blue hover:bg-nx-blue/20 transition-colors"
-          onClick={() => { /* placeholder: add to project via daemon */ }}
+          disabled
+          title="Add to Project — pending hardware canvas integration"
+          className="w-full flex items-center justify-center gap-1.5 h-7 rounded text-xs font-medium bg-nx-border text-nx-muted cursor-not-allowed"
         >
           <Plus size={12} />
           Add to Project
         </button>
         <p className="text-2xs text-nx-muted text-center mt-1">
-          Drag to hardware canvas to wire
+          Pending hardware canvas integration
         </p>
       </div>
     </div>

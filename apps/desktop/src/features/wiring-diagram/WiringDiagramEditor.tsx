@@ -7,8 +7,7 @@ import {
 import { clsx } from 'clsx'
 import { useWiringDiagram } from './useWiringDiagram'
 import type { NetType, WireRow } from './types'
-
-const MOCK_PROJECT_PATH = ''
+import { useProjectStore } from '@/stores/project-store'
 
 // ── Net type badge ────────────────────────────────────────────────────────────
 
@@ -53,8 +52,9 @@ function StatusCell({ row }: { row: WireRow }) {
 // ── Main editor ───────────────────────────────────────────────────────────────
 
 export function WiringDiagramEditor() {
+  const activeProjectPath = useProjectStore((s) => s.activeProjectPath)
   const { rows, diagnosticCount, loading, error, reload } =
-    useWiringDiagram(MOCK_PROJECT_PATH)
+    useWiringDiagram(activeProjectPath)
 
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [notification, setNotification] = useState<string | null>(null)

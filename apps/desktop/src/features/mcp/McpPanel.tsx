@@ -1,6 +1,6 @@
 import {
   Bot, Loader2, CheckCircle2, XCircle, ShieldCheck, ShieldOff,
-  Play, FileJson, ChevronDown, ChevronRight,
+  Play, FileJson, ChevronDown, ChevronRight, FolderOpen,
 } from 'lucide-react'
 import { useState } from 'react'
 import { clsx } from 'clsx'
@@ -92,7 +92,7 @@ function ResourceRow({ resource }: { resource: McpResource }) {
 }
 
 export function McpPanel() {
-  const { tools, resources, selectedTool, setSelectedTool, callStatus, callResult, safetyPolicy, callTool } =
+  const { tools, resources, loading, error, noProject, selectedTool, setSelectedTool, callStatus, callResult, safetyPolicy, callTool } =
     useMcp()
 
   const [activeSection, setActiveSection] = useState<'tools' | 'resources' | 'result'>('tools')
@@ -101,6 +101,28 @@ export function McpPanel() {
     setSelectedTool(name)
     setActiveSection('result')
     void callTool(name)
+  }
+
+  function renderLoadingOrEmpty(label: string) {
+    if (noProject) {
+      return (
+        <div className="flex flex-col items-center gap-2 py-8 text-[11px] text-nx-muted">
+          <FolderOpen size={18} className="text-nx-muted/50" />
+          Open a project to view {label}.
+        </div>
+      )
+    }
+    if (loading) {
+      return (
+        <div className="flex items-center justify-center gap-2 py-8 text-[11px] text-nx-muted">
+          <Loader2 size={12} className="animate-spin" /> Loading…
+        </div>
+      )
+    }
+    if (error) {
+      return <p className="px-3 py-4 text-[11px] text-nx-error text-center">{error}</p>
+    }
+    return null
   }
 
   return (
@@ -144,29 +166,43 @@ export function McpPanel() {
       {/* Tools section */}
       {activeSection === 'tools' && (
         <div className="flex-1 overflow-y-auto">
-          <p className="px-3 py-1.5 text-[10px] text-nx-muted uppercase tracking-wider border-b border-nx-border/50">
-            {tools.length} tools registered
-          </p>
-          {tools.map((tool) => (
-            <ToolRow
-              key={tool.name}
-              tool={tool}
-              calling={callStatus === 'calling' && selectedTool === tool.name}
-              onCall={() => handleCall(tool.name)}
-            />
-          ))}
+          {renderLoadingOrEmpty('MCP tools') ?? (
+            <>
+              <p className="px-3 py-1.5 text-[10px] text-nx-muted uppercase tracking-wider border-b border-nx-border/50">
+                {tools.length} tools registered
+              </p>
+              {tools.length === 0 && (
+                <p className="px-3 py-4 text-[11px] text-nx-muted text-center">No MCP tools found.</p>
+              )}
+              {tools.map((tool) => (
+                <ToolRow
+                  key={tool.name}
+                  tool={tool}
+                  calling={callStatus === 'calling' && selectedTool === tool.name}
+                  onCall={() => handleCall(tool.name)}
+                />
+              ))}
+            </>
+          )}
         </div>
       )}
 
       {/* Resources section */}
       {activeSection === 'resources' && (
         <div className="flex-1 overflow-y-auto">
-          <p className="px-3 py-1.5 text-[10px] text-nx-muted uppercase tracking-wider border-b border-nx-border/50">
-            {resources.length} resources exposed
-          </p>
-          {resources.map((r) => (
-            <ResourceRow key={r.uri} resource={r} />
-          ))}
+          {renderLoadingOrEmpty('MCP resources') ?? (
+            <>
+              <p className="px-3 py-1.5 text-[10px] text-nx-muted uppercase tracking-wider border-b border-nx-border/50">
+                {resources.length} resources exposed
+              </p>
+              {resources.length === 0 && (
+                <p className="px-3 py-4 text-[11px] text-nx-muted text-center">No resources found.</p>
+              )}
+              {resources.map((r) => (
+                <ResourceRow key={r.uri} resource={r} />
+              ))}
+            </>
+          )}
         </div>
       )}
 
