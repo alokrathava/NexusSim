@@ -1,6 +1,8 @@
 import { X, CircuitBoard, GitBranch, Layers, LayoutGrid, Zap, Code2, Play, Network, Activity } from 'lucide-react'
 import { clsx } from 'clsx'
 import { useUIStore } from '@/stores/ui-store'
+import { useProjectStore } from '@/stores/project-store'
+import { EmptyIdeState } from '@/features/welcome/EmptyIdeState'
 import type { EditorTab } from '@/types/ui'
 import { HardwareTopologyEditor } from '@/features/hardware-topology/HardwareTopologyEditor'
 import { WiringDiagramEditor } from '@/features/wiring-diagram/WiringDiagramEditor'
@@ -121,11 +123,17 @@ function EditorContent({ tab }: { tab: EditorTab }) {
 
 export function EditorArea() {
   const { activeEditorTab, openEditorTabs } = useUIStore()
+  const activeProjectPath = useProjectStore((s) => s.activeProjectPath)
+
+  if (!activeProjectPath) {
+    return <EmptyIdeState />
+  }
 
   if (openEditorTabs.length === 0) {
     return (
       <div className="flex-1 flex flex-col items-center justify-center bg-nx-bg text-nx-muted">
         <p className="text-sm">No editor tabs open.</p>
+        <p className="text-xs mt-1">Open a view from the toolbar or activity bar.</p>
       </div>
     )
   }

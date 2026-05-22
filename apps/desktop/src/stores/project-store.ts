@@ -21,49 +21,10 @@ interface ProjectState {
   clearRecentProjects: () => void
 }
 
-const MOCK_RECENT: RecentProject[] = [
-  {
-    id: 'proj-1',
-    name: 'Smart Robot Car',
-    path: 'D:/Projects/NexusSim/SmartRobotCar',
-    lastOpened: new Date(Date.now() - 1000 * 60 * 35).toISOString(),
-    warningCount: 2,
-    errorCount: 0,
-    engineStatus: 'ready',
-  },
-  {
-    id: 'proj-2',
-    name: 'ESP32 Distance Gate',
-    path: 'D:/Projects/NexusSim/ESP32DistanceGate',
-    lastOpened: new Date(Date.now() - 1000 * 60 * 60 * 26).toISOString(),
-    warningCount: 1,
-    errorCount: 1,
-    engineStatus: 'degraded',
-  },
-  {
-    id: 'proj-3',
-    name: 'Raspberry Pi Robot',
-    path: 'D:/Projects/NexusSim/RPiRobot',
-    lastOpened: new Date(Date.now() - 1000 * 60 * 60 * 72).toISOString(),
-    warningCount: 0,
-    errorCount: 0,
-    engineStatus: 'ready',
-  },
-  {
-    id: 'proj-4',
-    name: 'Hexapod Walker',
-    path: 'D:/Projects/NexusSim/HexapodWalker',
-    lastOpened: new Date(Date.now() - 1000 * 60 * 60 * 24 * 8).toISOString(),
-    warningCount: 4,
-    errorCount: 2,
-    engineStatus: 'degraded',
-  },
-]
-
 export const useProjectStore = create<ProjectState>((set) => ({
   activeProjectPath: null,
   activeProjectName: null,
-  recentProjects: MOCK_RECENT,
+  recentProjects: [],
 
   openProject: (path, name) =>
     set((s) => {

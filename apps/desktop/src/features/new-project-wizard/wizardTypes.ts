@@ -101,7 +101,7 @@ export function makeDefaultWizardState(): WizardState {
     selectedTemplate: null,
     projectName: '',
     packageId: '',
-    projectLocation: 'D:/Projects/NexusSim',
+    projectLocation: '',
     primaryBoard: 'esp32-devkit',
     firmwareFramework: 'platformio',
     language: 'cpp',

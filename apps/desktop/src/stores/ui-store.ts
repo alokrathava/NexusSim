@@ -11,9 +11,10 @@ export const useUIStore = create<UIState>((set) => ({
   rightPanelOpen: true,
   bottomPanelOpen: true,
   settingsOpen: false,
+  newProjectWizardOpen: false,
   activeEditorTab: 'hardware-topology',
   activeBottomTab: 'problems',
-  openEditorTabs: ['hardware-topology', 'physical-layout', 'diagnostics'],
+  openEditorTabs: [],
 
   // ── Daemon / engine state ─────────────────────────────────────────────────
   daemonStatus: 'checking',
@@ -37,6 +38,7 @@ export const useUIStore = create<UIState>((set) => ({
   toggleRightPanel: () => set((s) => ({ rightPanelOpen: !s.rightPanelOpen })),
   toggleBottomPanel: () => set((s) => ({ bottomPanelOpen: !s.bottomPanelOpen })),
   toggleSettings: () => set((s) => ({ settingsOpen: !s.settingsOpen })),
+  setNewProjectWizardOpen: (open: boolean) => set({ newProjectWizardOpen: open }),
 
   setActiveEditorTab: (tab: EditorTab) => set({ activeEditorTab: tab }),
 

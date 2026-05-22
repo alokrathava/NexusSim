@@ -1,0 +1,251 @@
+name: NexusSim Release Build
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - master
+      - development
+      - QA
+
+permissions:
+  contents: read
+
+jobs:
+  build-tauri:
+    name: Build ${{ matrix.name }}
+
+    # Safety guard: even manual workflow_dispatch only runs from allowed branches
+    if: >
+      github.ref == 'refs/heads/master' ||
+      github.ref == 'refs/heads/development' ||
+      github.ref == 'refs/heads/QA'
+
+    runs-on: ${{ matrix.os }}
+
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Windows x64
+            os: windows-latest
+            artifact_name: NexusSim-Windows-x64
+
+          - name: macOS Apple Silicon
+            os: macos-latest
+            artifact_name: NexusSim-macOS-arm64
+            tauri_args: --target aarch64-apple-darwin
+
+          - name: macOS Intel
+            os: macos-latest
+            artifact_name: NexusSim-macOS-x64
+            tauri_args: --target x86_64-apple-darwin
+
+          - name: Linux x64
+            os: ubuntu-22.04
+            artifact_name: NexusSim-Linux-x64
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Generate release notes
+        shell: bash
+        run: |
+          mkdir -p release-notes
+
+          BRANCH_NAME="${GITHUB_REF_NAME}"
+          SHORT_SHA="$(git rev-parse --short HEAD)"
+          BUILD_DATE="$(date -u +"%Y-%m-%d %H:%M:%S UTC")"
+
+          LAST_TAG="$(git describe --tags --abbrev=0 2>/dev/null || true)"
+
+          {
+            echo "# NexusSim Build Notes"
+            echo ""
+            echo "## Build Information"
+            echo ""
+            echo "- Branch: ${BRANCH_NAME}"
+            echo "- Commit: ${GITHUB_SHA}"
+            echo "- Short Commit: ${SHORT_SHA}"
+            echo "- Build Date: ${BUILD_DATE}"
+            echo "- Workflow Run: ${GITHUB_RUN_NUMBER}"
+            echo "- Platform: ${{ matrix.name }}"
+            echo ""
+
+            echo "## Changes Included"
+            echo ""
+
+            if [ -n "$LAST_TAG" ]; then
+              echo "Changes since tag: \`${LAST_TAG}\`"
+              echo ""
+              git log "${LAST_TAG}..HEAD" --pretty=format:"- %s (%h)" --no-merges
+            else
+              echo "Recent changes:"
+              echo ""
+              git log -50 --pretty=format:"- %s (%h)" --no-merges
+            fi
+
+            echo ""
+            echo ""
+            echo "## Notes"
+            echo ""
+            echo "- This is an automatically generated NexusSim desktop build."
+            echo "- Builds are intended for internal alpha/testing unless released manually."
+            echo "- macOS and Windows builds may be unsigned and may show OS security warnings."
+            echo "- Optional external toolchains such as PlatformIO, Arduino CLI, ESP-IDF, Git, CMake, GCC/Clang, or Python may need to be installed separately depending on project workflow."
+          } > release-notes/RELEASE_NOTES_${{ matrix.artifact_name }}.md
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Setup Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Add macOS Rust targets
+        if: runner.os == 'macOS'
+        run: |
+          rustup target add aarch64-apple-darwin
+          rustup target add x86_64-apple-darwin
+
+      - name: Install Linux system dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            build-essential \
+            cmake \
+            ninja-build \
+            pkg-config \
+            libwebkit2gtk-4.1-dev \
+            libgtk-3-dev \
+            libayatana-appindicator3-dev \
+            librsvg2-dev \
+            patchelf
+
+      - name: Install Windows CMake
+        if: runner.os == 'Windows'
+        uses: lukka/get-cmake@latest
+
+      - name: Install macOS CMake
+        if: runner.os == 'macOS'
+        run: |
+          brew update
+          brew install cmake ninja || true
+
+      - name: Install frontend dependencies
+        run: npm ci
+
+      - name: Build NexusSim daemon
+        run: |
+          cmake -S daemon -B daemon/build -DCMAKE_BUILD_TYPE=Release
+          cmake --build daemon/build --config Release --parallel 4
+
+      - name: Run daemon tests
+        run: |
+          ctest --test-dir daemon/build --output-on-failure -C Release
+
+      - name: Prepare daemon binary for Tauri resources
+        shell: bash
+        run: |
+          mkdir -p apps/desktop/src-tauri/resources/bin
+
+          if [ "$RUNNER_OS" = "Windows" ]; then
+            DAEMON_PATH=$(find daemon/build -name "nexussim_daemon.exe" | head -n 1)
+            if [ -z "$DAEMON_PATH" ]; then
+              echo "nexussim_daemon.exe not found"
+              exit 1
+            fi
+            cp "$DAEMON_PATH" apps/desktop/src-tauri/resources/bin/nexussim_daemon.exe
+          else
+            DAEMON_PATH=$(find daemon/build -name "nexussim_daemon" -type f | head -n 1)
+            if [ -z "$DAEMON_PATH" ]; then
+              echo "nexussim_daemon not found"
+              exit 1
+            fi
+            cp "$DAEMON_PATH" apps/desktop/src-tauri/resources/bin/nexussim_daemon
+            chmod +x apps/desktop/src-tauri/resources/bin/nexussim_daemon
+          fi
+
+      - name: Build frontend
+        run: npm run build
+
+      - name: Build Tauri app
+        uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          args: ${{ matrix.tauri_args }}
+
+      - name: Collect build artifacts
+        shell: bash
+        run: |
+          mkdir -p dist-artifacts/${{ matrix.artifact_name }}
+
+          if [ -d "apps/desktop/src-tauri/target/release/bundle" ]; then
+            cp -R apps/desktop/src-tauri/target/release/bundle/* dist-artifacts/${{ matrix.artifact_name }}/ || true
+          fi
+
+          if [ -d "apps/desktop/src-tauri/target/aarch64-apple-darwin/release/bundle" ]; then
+            cp -R apps/desktop/src-tauri/target/aarch64-apple-darwin/release/bundle/* dist-artifacts/${{ matrix.artifact_name }}/ || true
+          fi
+
+          if [ -d "apps/desktop/src-tauri/target/x86_64-apple-darwin/release/bundle" ]; then
+            cp -R apps/desktop/src-tauri/target/x86_64-apple-darwin/release/bundle/* dist-artifacts/${{ matrix.artifact_name }}/ || true
+          fi
+
+          cp release-notes/RELEASE_NOTES_${{ matrix.artifact_name }}.md dist-artifacts/${{ matrix.artifact_name }}/RELEASE_NOTES.md
+
+      - name: Upload release artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.artifact_name }}
+          path: dist-artifacts/${{ matrix.artifact_name }}/
+          if-no-files-found: error
+
+  release-summary:
+    name: Release Build Summary
+    needs: build-tauri
+    runs-on: ubuntu-latest
+
+    if: >
+      github.ref == 'refs/heads/master' ||
+      github.ref == 'refs/heads/development' ||
+      github.ref == 'refs/heads/QA'
+
+    steps:
+      - name: Generate summary
+        run: |
+          mkdir -p release-summary
+
+          {
+            echo "# NexusSim Release Build Summary"
+            echo ""
+            echo "- Branch: ${GITHUB_REF_NAME}"
+            echo "- Commit: ${GITHUB_SHA}"
+            echo "- Workflow Run: ${GITHUB_RUN_NUMBER}"
+            echo ""
+            echo "## Generated Artifacts"
+            echo ""
+            echo "- NexusSim-Windows-x64"
+            echo "- NexusSim-macOS-arm64"
+            echo "- NexusSim-macOS-x64"
+            echo "- NexusSim-Linux-x64"
+            echo ""
+            echo "## Notes"
+            echo ""
+            echo "- This workflow only runs on master, development, and QA."
+            echo "- Artifacts are uploaded to the GitHub Actions run."
+            echo "- This workflow does not publish a public GitHub Release."
+          } > release-summary/NEXUSSIM_RELEASE_BUILD_SUMMARY.md
+
+      - name: Upload release summary
+        uses: actions/upload-artifact@v4
+        with:
+          name: NexusSim-Release-Summary
+          path: release-summary/NEXUSSIM_RELEASE_BUILD_SUMMARY.md

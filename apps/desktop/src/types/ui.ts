@@ -53,6 +53,7 @@ export interface UIState {
   rightPanelOpen: boolean
   bottomPanelOpen: boolean
   settingsOpen: boolean
+  newProjectWizardOpen: boolean
   activeEditorTab: EditorTab
   activeBottomTab: BottomTab
   openEditorTabs: EditorTab[]
@@ -78,6 +79,7 @@ export interface UIState {
   toggleRightPanel: () => void
   toggleBottomPanel: () => void
   toggleSettings: () => void
+  setNewProjectWizardOpen: (open: boolean) => void
   setActiveEditorTab: (tab: EditorTab) => void
   openEditorTab: (tab: EditorTab) => void
   closeEditorTab: (tab: EditorTab) => void

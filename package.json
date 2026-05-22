@@ -21,7 +21,9 @@
     "build:daemon": "cd daemon && cmake -B build && cmake --build build",
     "test:daemon": "cd daemon && cmake --test-dir build --output-on-failure",
     "build:project-engine": "npm run -w packages/project-engine build",
-    "test:project-engine": "npm run -w packages/project-engine test"
+    "test:project-engine": "npm run -w packages/project-engine test",
+    "docs:dev": "npm start --prefix docs-site",
+    "docs:build": "npm run build --prefix docs-site"
   },
   "devDependencies": {
     "playwright": "^1.60.0",

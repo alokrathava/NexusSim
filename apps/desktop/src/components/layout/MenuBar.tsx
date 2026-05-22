@@ -1,6 +1,9 @@
 import { clsx } from 'clsx'
-import { useState } from 'react'
+import { useState, useCallback } from 'react'
 import { useProjectStore } from '@/stores/project-store'
+import { useUIStore } from '@/stores/ui-store'
+import { openProject as daemonOpenProject } from '@/services/daemon/daemonCommands'
+import { pickFolder } from '@/services/tauriNative'
 
 interface MenuItem {
   label: string
@@ -19,17 +22,30 @@ const MENUS: MenuItem[] = [
   { label: 'Help',     items: ['Documentation', 'Keyboard Shortcuts', 'Report Issue', '---', 'About NexusSim'] },
 ]
 
-const FILE_ACTIONS: Record<string, (() => void) | undefined> = {}
-
 export function MenuBar() {
   const [open, setOpen] = useState<string | null>(null)
   const closeProject = useProjectStore((s) => s.closeProject)
+  const storeOpenProject = useProjectStore((s) => s.openProject)
+  const { setNewProjectWizardOpen } = useUIStore()
 
-  FILE_ACTIONS['Close Project'] = closeProject
+  const handleOpenProject = useCallback(async () => {
+    const folderPath = await pickFolder()
+    if (!folderPath) return
+    const result = await daemonOpenProject(folderPath)
+    if (result.success && result.data) {
+      storeOpenProject(result.data.projectPath, result.data.project.name)
+    }
+  }, [storeOpenProject])
+
+  const fileActions: Record<string, (() => void) | undefined> = {
+    'New Project': () => setNewProjectWizardOpen(true),
+    'Open Project…': () => { void handleOpenProject() },
+    'Close Project': closeProject,
+  }
 
   const handleItem = (menuLabel: string, item: string) => {
     setOpen(null)
-    if (menuLabel === 'File') FILE_ACTIONS[item]?.()
+    if (menuLabel === 'File') fileActions[item]?.()
   }
 
   return (

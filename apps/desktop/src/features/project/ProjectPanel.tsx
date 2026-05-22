@@ -410,10 +410,33 @@ function PanelHeader({ title, actions }: { title: string; actions?: React.ReactN
 
 export function ProjectPanel() {
   const activeProjectName = useProjectStore((s) => s.activeProjectName)
+  const activeProjectPath = useProjectStore((s) => s.activeProjectPath)
   const openEditorTab = useUIStore((s) => s.openEditorTab)
+  const setNewProjectWizardOpen = useUIStore((s) => s.setNewProjectWizardOpen)
   const [contextMenu, setContextMenu] = useState<ContextMenuState | null>(null)
 
-  const projectName = activeProjectName ?? 'ESP32 Smart Distance Gate'
+  if (!activeProjectPath) {
+    return (
+      <div className="flex flex-col h-full overflow-hidden">
+        <PanelHeader title="Project" />
+        <div className="flex-1 flex flex-col items-center justify-center px-4 text-center gap-3">
+          <FolderOpen size={24} className="text-nx-muted" />
+          <div>
+            <p className="text-xs text-nx-muted font-medium">No project open</p>
+            <p className="text-2xs text-nx-muted mt-0.5">Create or open a project to see files here.</p>
+          </div>
+          <button
+            onClick={() => setNewProjectWizardOpen(true)}
+            className="px-3 py-1.5 text-2xs text-nx-blue border border-nx-blue/30 rounded hover:bg-nx-blue/10 transition-colors"
+          >
+            New Project
+          </button>
+        </div>
+      </div>
+    )
+  }
+
+  const projectName = activeProjectName ?? 'Project'
   const tree = buildProjectTree(projectName)
 
   const handleContextMenu = useCallback((e: React.MouseEvent, node: TreeNode) => {

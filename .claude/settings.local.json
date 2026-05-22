@@ -27,7 +27,11 @@
       "PowerShell(Get-Command *)",
       "PowerShell(npm run *)",
       "PowerShell(New-Item *)",
-      "PowerShell(Start-Process \"C:\\\\Users\\\\agrat\\\\AppData\\\\Local\\\\NexusSim\\\\nexussim.exe\")"
+      "PowerShell(Start-Process \"C:\\\\Users\\\\agrat\\\\AppData\\\\Local\\\\NexusSim\\\\nexussim.exe\")",
+      "Bash(Get-ChildItem -Path \"D:\\\\Business\\\\Code\\\\NexusSim\" -Directory)",
+      "Bash(Select-Object -First 20)",
+      "Bash(Get-ChildItem -Path \"D:\\\\Business\\\\Code\\\\NexusSim\\\\daemon\\\\src\" -Recurse -Name)",
+      "Bash(git cat-file *)"
     ]
   }
 }

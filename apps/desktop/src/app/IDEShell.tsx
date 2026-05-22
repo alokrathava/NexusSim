@@ -7,17 +7,16 @@ import { InspectorPanel } from '@/components/layout/InspectorPanel'
 import { BottomPanel } from '@/components/layout/BottomPanel'
 import { StatusBar } from '@/components/layout/StatusBar'
 import { SettingsDialog } from '@/features/settings/SettingsDialog'
+import { NewProjectWizard } from '@/features/new-project-wizard/NewProjectWizard'
 import { useUIStore } from '@/stores/ui-store'
 import { useProjectStore } from '@/stores/project-store'
 import { useDaemonStatus } from '@/hooks/useDaemonStatus'
 import { useLiveValidation } from '@/hooks/useLiveValidation'
 
 export function IDEShell() {
-  const settingsOpen = useUIStore((s) => s.settingsOpen)
+  const { settingsOpen, newProjectWizardOpen, setNewProjectWizardOpen } = useUIStore()
   const activeProjectPath = useProjectStore((s) => s.activeProjectPath)
 
-  // Lifecycle hooks — mounted once at the shell level so the store stays
-  // authoritative without each panel fetching its own health/summary.
   useDaemonStatus()
   useLiveValidation(activeProjectPath)
 
@@ -45,6 +44,9 @@ export function IDEShell() {
       <StatusBar />
 
       {settingsOpen && <SettingsDialog />}
+      {newProjectWizardOpen && (
+        <NewProjectWizard onClose={() => setNewProjectWizardOpen(false)} />
+      )}
     </div>
   )
 }

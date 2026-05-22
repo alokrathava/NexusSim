@@ -9,6 +9,7 @@
 use std::env;
 use std::path::PathBuf;
 use std::process::Command;
+use std::fs;
 
 #[derive(serde::Serialize, Debug)]
 pub struct DaemonResponse {
@@ -206,4 +207,132 @@ pub fn invoke_daemon(
     let exit_code = output.status.code().unwrap_or(-1);
 
     Ok(DaemonResponse { stdout, exit_code })
+}
+
+/// Open a native folder browser dialog and return the selected path.
+///
+/// Windows implementation uses PowerShell's FolderBrowserDialog.
+/// For cross-platform support, replace with tauri-plugin-dialog.
+/// Returns None if the user cancels or on error.
+#[tauri::command]
+pub fn pick_folder() -> Option<String> {
+    let script = concat!(
+        "Add-Type -AssemblyName System.Windows.Forms; ",
+        "$d = New-Object System.Windows.Forms.FolderBrowserDialog; ",
+        "$d.Description = 'Select project location'; ",
+        "$d.ShowNewFolderButton = $true; ",
+        "if ($d.ShowDialog() -eq 'OK') { $d.SelectedPath }"
+    );
+    let output = Command::new("powershell")
+        .args(["-NoProfile", "-NonInteractive", "-Command", script])
+        .output()
+        .ok()?;
+
+    if output.status.success() {
+        let path = String::from_utf8_lossy(&output.stdout)
+            .trim()
+            .to_string();
+        if path.is_empty() { None } else { Some(path) }
+    } else {
+        None
+    }
+}
+
+#[derive(serde::Serialize, Debug)]
+pub struct ToolchainInfo {
+    pub id: String,
+    pub display_name: String,
+    pub available: bool,
+    pub version: Option<String>,
+}
+
+/// Detect installed development toolchains by running --version on each tool.
+///
+/// Returns the full list regardless of availability so the UI can show
+/// "missing" states. Runs each probe sequentially; designed for one-shot
+/// load on IDE startup, not polling.
+#[tauri::command]
+pub fn detect_toolchains() -> Vec<ToolchainInfo> {
+    let tools: &[(&str, &str)] = &[
+        ("git", "Git"),
+        ("cmake", "CMake"),
+        ("python", "Python 3"),
+        ("platformio", "PlatformIO"),
+        ("arduino-cli", "Arduino CLI"),
+        ("gcc", "GCC"),
+        ("clang", "Clang"),
+    ];
+
+    tools.iter().map(|(cmd, display)| {
+        let result = Command::new(cmd)
+            .arg("--version")
+            .output();
+
+        match result {
+            Ok(out) if out.status.success() => {
+                let raw = String::from_utf8_lossy(&out.stdout);
+                let version = raw.lines().next().unwrap_or("").trim().to_string();
+                ToolchainInfo {
+                    id: cmd.to_string(),
+                    display_name: display.to_string(),
+                    available: true,
+                    version: if version.is_empty() { None } else { Some(version) },
+                }
+            }
+            _ => ToolchainInfo {
+                id: cmd.to_string(),
+                display_name: display.to_string(),
+                available: false,
+                version: None,
+            },
+        }
+    }).collect()
+}
+
+/// Safely read a text file relative to a known project root.
+///
+/// Security rules:
+///   • Both root and full path are canonicalized before comparison.
+///   • Rejects any path that resolves outside the project root (traversal).
+///   • Caps file size at 1 MiB.
+///   • Refuses to read binary files by checking for null bytes.
+#[tauri::command]
+pub fn read_project_file(
+    project_root: String,
+    relative_path: String,
+) -> Result<String, String> {
+    let root = PathBuf::from(&project_root);
+    let full = root.join(&relative_path);
+
+    let canonical_root = fs::canonicalize(&root)
+        .map_err(|e| format!("Invalid project root '{}': {}", project_root, e))?;
+    let canonical_full = fs::canonicalize(&full)
+        .map_err(|e| format!("File not found '{}': {}", relative_path, e))?;
+
+    if !canonical_full.starts_with(&canonical_root) {
+        return Err(format!(
+            "Path traversal rejected: '{}' is outside the project root.",
+            relative_path
+        ));
+    }
+
+    let metadata = fs::metadata(&canonical_full)
+        .map_err(|e| format!("Cannot stat file: {}", e))?;
+
+    if metadata.len() > 1_048_576 {
+        return Err(format!(
+            "File too large ({} bytes). Maximum safe read is 1 MiB.",
+            metadata.len()
+        ));
+    }
+
+    let content = fs::read(&canonical_full)
+        .map_err(|e| format!("Failed to read file: {}", e))?;
+
+    if content.contains(&0u8) {
+        return Err("File appears to be binary — refusing to read as text.".to_string());
+    }
+
+    String::from_utf8(content)
+        .map_err(|e| format!("File is not valid UTF-8: {}", e))
 }

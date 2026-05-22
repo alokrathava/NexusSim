@@ -1,8 +1,9 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { clsx } from 'clsx'
 import { AlertCircle, ChevronDown, ChevronRight, FolderOpen } from 'lucide-react'
 import { validatePackageId, suggestPackageId } from '../wizardUtils'
 import type { WizardState, FirmwareFramework, FirmwareLanguage, SimulationProfile, TemplateDefinition } from '../wizardTypes'
+import { pickFolder, isTauriAvailable } from '@/services/tauriNative'
 
 const BOARDS = [
   { value: 'esp32-devkit',    label: 'ESP32 DevKit V1' },
@@ -108,6 +109,18 @@ interface Props {
 export function Step2ConfigureProject({ state, onUpdate, template }: Props) {
   const [pkgTouched, setPkgTouched] = useState(false)
   const [advancedOpen, setAdvancedOpen] = useState(false)
+  const [pickingFolder, setPickingFolder] = useState(false)
+  const tauriAvailable = isTauriAvailable()
+
+  const handleBrowse = useCallback(async () => {
+    setPickingFolder(true)
+    try {
+      const folder = await pickFolder()
+      if (folder) onUpdate({ projectLocation: folder })
+    } finally {
+      setPickingFolder(false)
+    }
+  }, [onUpdate])
 
   useEffect(() => {
     if (!pkgTouched && state.projectName) {
@@ -173,11 +186,18 @@ export function Step2ConfigureProject({ state, onUpdate, template }: Props) {
               mono
             />
             <button
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded border border-nx-border text-xs text-nx-text-2 hover:text-nx-text hover:bg-nx-panel-hov transition-colors shrink-0"
-              title="Browse for folder (Tauri file dialog — coming soon)"
+              className={clsx(
+                'flex items-center gap-1.5 px-3 py-1.5 rounded border border-nx-border text-xs transition-colors shrink-0',
+                tauriAvailable && !pickingFolder
+                  ? 'text-nx-text-2 hover:text-nx-text hover:bg-nx-panel-hov'
+                  : 'text-nx-muted cursor-not-allowed opacity-50',
+              )}
+              title={tauriAvailable ? 'Browse for folder' : 'Folder picker requires the NexusSim desktop app'}
+              disabled={!tauriAvailable || pickingFolder}
+              onClick={() => { void handleBrowse() }}
             >
               <FolderOpen size={13} />
-              Browse
+              {pickingFolder ? 'Picking…' : 'Browse'}
             </button>
           </div>
         </div>
